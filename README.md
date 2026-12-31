@@ -8,7 +8,7 @@ The public marketing site for Vampiric Cloud. [Vampiric Web](https://vampiric.de
 
 ## Build locally
 
-Use [Blood 0.0.24](https://github.com/anomalyco/blood/tree/v0.0.24) and [vamp 0.0.4](https://github.com/VampiricHQ/cli). Run these commands from the repository root.
+Use [Blood 0.0.24](https://github.com/anomalyco/blood/tree/v0.0.24) and [Vamp CLI](https://vampiric.dev/cli/#install). The deployment uses the [v0.0.4 archive](https://github.com/VampiricHQ/cli/releases/tag/v0.0.4). Run these commands from the repository root.
 
 ```sh
 blood check --frozen

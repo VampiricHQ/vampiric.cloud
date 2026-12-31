@@ -6,6 +6,10 @@ test "the launch page uses the Cloud identity and local assets" {
         assert page.split("assets/wordmark-on-dark.svg").len() == 3
         assert page.split("assets/wordmark-on-dark-animated.svg").len() == 3
         assert page.contains("Use a still wallpaper and logos")
+        for name in ["hemocortex.svg", "hemocortex-animated.svg"] {
+            assert page.split("assets/$name").len() == 3
+            assert std.sys.Fs.read_regular_bounded_nofollow("brand/logo/$name", 2500000)?.len() > 0
+        }
         assert page.contains("href=\"https://vampiric.tech/\">Built by the Vampiric team.</a>")
         assert page.contains("Vampiric is a division of Voxel North Technologies Inc.")
         assert page.contains("Vampiric Icons")

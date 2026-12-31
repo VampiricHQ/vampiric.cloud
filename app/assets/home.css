@@ -87,6 +87,8 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .columns article:first-child { border: 0; padding-left: 0 }
 .columns article:last-child { padding-right: 0 }
 .columns .glyph { width: 36px; height: 36px; display: block }
+.kicker .glyph { width: 24px; height: 24px }
+.logo.glyph img { width: 100%; height: 100% }
 .columns h2 { font-size: clamp(21px,1.75vw,26px); margin-block: 17px 12px; letter-spacing: -.032em }
 .columns p { max-width: 36ch; color: var(--muted); font-size: 16px; line-height: 1.6 }
 .section { padding-block: clamp(70px,7vw,105px) }

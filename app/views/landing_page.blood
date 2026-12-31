@@ -92,7 +92,7 @@ priv fn landing_page() -> html.Html {
           <p>We’ll handle OS updates and SSL certificate renewals, with logs and analytics for every release.</p>
         </article>
         <article>
-          @icon(blood-store)
+          <span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span>
           <h2>Hemocortex</h2>
           <p>Connect web, mobile, and desktop apps to one backend. Keep your frontend on any host.</p>
         </article>
@@ -136,7 +136,7 @@ priv fn landing_page() -> html.Html {
 
     <section id="database" class="wrap section database" aria-labelledby="database-title">
       <div>
-        <div class="kicker">@icon(blood-store) Hemocortex</div>
+        <div class="kicker"><span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span> Hemocortex</div>
         <h2 id="database-title">One backend for all your apps.</h2>
         <p class="lead">Your website and mobile app will share sign-in, a relational database, and private files through one API.</p>
         <p class="lead">Use any language or framework. You won’t need a Blood app or a Vampiric hosting plan.</p>

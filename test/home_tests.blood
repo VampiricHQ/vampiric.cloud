@@ -49,6 +49,18 @@ test "the landing page offers Hemocortex independently of hosting and links its 
     }
 }
 
+test "the preview distinguishes the local database GUI from the Cloud site builder" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let demo = page.split_once("id=\"database\"") ?? fail std.Malformed { at: 0 }
+        let sections = demo.after.split_once("id=\"faq\"") ?? fail std.Malformed { at: 0 }
+        assert sections.before.contains("Hemocortex Studio") && sections.before.contains("open-source database GUI")
+        assert sections.before.contains("<code>vamp db studio</code>") && !sections.before.contains("Vampiric Canvas")
+        assert sections.after.contains("Vampiric Canvas") && sections.after.contains("proprietary visual site builder")
+        assert sections.after.contains("exclusively for Vampiric Cloud sites")
+    }
+}
+
 test "the Hemocortex editor is a local demonstration with resettable rows" {
     provide { std.sys.SystemFs } {
         let page = home()?

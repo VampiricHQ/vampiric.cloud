@@ -140,6 +140,7 @@ priv fn landing_page() -> html.Html {
         <h2 id="database-title">One backend for all your apps.</h2>
         <p class="lead">Your website and mobile app will share sign-in, a relational database, and private files through one API.</p>
         <p class="lead">Use any language or framework. You won’t need a Blood app or a Vampiric hosting plan.</p>
+        <p class="lead">Edit tables locally with Hemocortex Studio, the open-source database GUI. Run <code>vamp db studio</code> to open it in your browser.</p>
         <a class="learn" href="https://hemocortex.com/">Explore hemocortex.com <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       </div>
       <form class="editor" method="dialog" autocomplete="off" aria-label="Hemocortex sample backend" aria-describedby="editor-help">
@@ -192,13 +193,16 @@ priv fn landing_page() -> html.Html {
       <div><div class="kicker">@icon(night-cloud) Vampiric Cloud</div><h2 id="faq-title">Questions?</h2></div>
       <div class="questions">
         <details><summary>Can I use Vampiric Cloud today?</summary>
-          <p>Both services are in development. Try the <a href="#demo">hosting demo</a> or the <a href="#database">Hemocortex editor</a> with sample data. You can already <a href="https://vampiric.dev/docs/static/">build a static Vampiric site</a> and host it yourself.</p>
+          <p>Vampiric Cloud is in development. Try the <a href="#demo">hosting demo</a> or edit <a href="#database">sample Hemocortex tables</a> in your browser. You can already <a href="https://vampiric.dev/docs/static/">build a static Vampiric site</a> and host it yourself.</p>
+        </details>
+        <details><summary>What is Vampiric Canvas?</summary>
+          <p>We’re building Vampiric Canvas exclusively for Vampiric Cloud sites. It’s our proprietary visual site builder for arranging sections, styling pages, and previewing layouts on desktop and mobile.</p>
         </details>
         <details><summary>Will I need app hosting to use Hemocortex?</summary>
           <p>No. Hemocortex will be available on its own as a backend service. You’ll be able to connect a frontend hosted anywhere, without a GitHub repository or a server of your own.</p>
         </details>
         <details><summary>What will Hemocortex include?</summary>
-          <p>We’re starting with authentication, access rules, private file storage, and a visual table editor with a REST API. Realtime updates and server-side functions are planned next. Follow the project at <a href="https://hemocortex.com/">hemocortex.com</a>.</p>
+          <p>We’re starting with authentication, access rules, private file storage, and a REST API. Realtime updates and server-side functions are planned next. Follow the project at <a href="https://hemocortex.com/">hemocortex.com</a>.</p>
         </details>
         <details><summary>What if my Blood app doesn’t use Vampiric?</summary>
           <p>We’re designing Cloud for any Blood Lang app. You’ll be able to set a build command for your project and a start command for each process. For Vampiric apps, we’ll infer those commands from the framework’s conventions.</p>

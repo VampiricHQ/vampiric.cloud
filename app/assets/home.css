@@ -129,6 +129,7 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .database,.faq { display: grid; grid-template-columns: 36% minmax(0,1fr); column-gap: 6% }
 .database { align-items: center }
 .database .lead { text-wrap: pretty }
+.database .lead code { color: var(--vw-lilac); font: .92em ui-monospace, monospace; white-space: nowrap }
 .database .lead + .lead { margin-top: 16px }
 .learn { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; color: var(--vw-cyan) }
 .editor { font-size: 15px }

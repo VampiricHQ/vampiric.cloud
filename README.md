@@ -6,9 +6,14 @@
 
 The public marketing site for Vampiric Cloud. [Vampiric Web](https://vampiric.dev/docs/) generates the site at build time from Blood templates. The hosting walkthrough and Hemocortex demo use HTML and CSS. All sample edits stay in the browser. The build needs no database, account, server application or deployment credentials.
 
+## Products in the preview
+
+- **Hemocortex Studio** is the open-source database GUI. Run `vamp db studio` in a project to open it locally. The table demo on this site uses fictional data and never connects to your database.
+- **Vampiric Canvas** is the proprietary visual site builder in development exclusively for Vampiric Cloud sites. The FAQ introduces Canvas. This repository contains only the public marketing site.
+
 ## Build locally
 
-Use [Blood 0.0.24](https://github.com/anomalyco/blood/tree/v0.0.24) and [Vamp CLI](https://vampiric.dev/cli/#install). The deployment uses the [v0.0.8 archive](https://github.com/VampiricHQ/cli/releases/tag/v0.0.8). Run these commands from the repository root.
+Use [Blood 0.0.24](https://github.com/anomalyco/blood/tree/v0.0.24) and [Vamp CLI](https://vampiric.dev/cli/#install). The vendored Web 0.0.18 development modules build with the published [v0.0.17 archive](https://github.com/VampiricHQ/cli/releases/tag/v0.0.17). Run these commands from the repository root.
 
 ```sh
 blood check --frozen
@@ -19,7 +24,7 @@ vamp build --release
 vamp preview --port 4180
 ```
 
-Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export consists of one page and fifteen assets. Serve MP4 as `video/mp4` and WebP as `image/webp`.
+Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export consists of one page and seventeen assets. Serve MP4 as `video/mp4` and WebP as `image/webp`.
 
 ## Cloud artwork
 

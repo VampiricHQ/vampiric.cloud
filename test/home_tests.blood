@@ -127,6 +127,12 @@ test "the export includes still and animated Cloud artwork" {
         let out = std.r#test.TempDir.new()?
         defer out.close_quiet()
         export_page(out.path())?
+        let page = std.sys.Fs.read_text(out.join("index.html")?)?
+        assert page.contains(r#"rel="icon" href="assets/mark.svg""#)
+        assert page.contains(r#"rel="apple-touch-icon" href="assets/icon-180.png?v=2""#)
+        assert std.sys.Fs.read(out.join("assets/favicon.svg")?)? == std.sys.Fs.read("brand/logo/mark.svg")?
+        assert std.sys.Fs.read(out.join("favicon.ico")?)? == std.sys.Fs.read("brand/logo/favicon.ico")?
+        assert std.sys.Fs.read(out.join("assets/icon-180.png")?)? == std.sys.Fs.read("brand/logo/icon-180.png")?
         for scene in ["skyfall.mp4", "skyfall.webp", "skyfall-portrait.mp4", "skyfall-portrait.webp"] {
             assert std.sys.Fs.read(out.join("assets/$scene")?)? == std.sys.Fs.read("public/scene/$scene")?
         }
@@ -146,7 +152,7 @@ test "the static page uses public links and a self-contained asset set" {
         assert page.contains("rel=\"canonical\" href=\"https://vampiric.cloud/\"")
         assert page.contains("href=\"https://vampiric.dev/docs/\"")
         assert !page.contains(".workers.dev") && !page.contains("localhost") && !page.contains("127.0.0.1")
-        for name in ["favicon.svg", "icon-180.png", "wordmark-on-dark.svg", "voxel-north.svg"] {
+        for name in ["mark.svg", "icon-180.png", "wordmark-on-dark.svg", "voxel-north.svg"] {
             if name != "voxel-north.svg" { assert page.contains("assets/$name") }
             assert std.sys.Fs.read_regular_bounded_nofollow("brand/logo/$name", 2500000)?.len() > 0
         }

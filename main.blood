@@ -12,9 +12,12 @@ fn export_page(out: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malfo
     let pages = vamp_web.static_pages(routes()) ?? fail std.sys.io(.Invalid, "invalid Cloud routes")
     let assets = "$out/assets"
     std.sys.Fs.make_dir_all(assets)?
-    publish(assets, "brand/logo", ["favicon.svg", "icon-180.png", "wordmark-on-dark.svg",
+    publish(out, "brand/logo", ["favicon.ico"])?
+    publish(assets, "brand/logo", ["icon-180.png", "wordmark-on-dark.svg",
         "wordmark-on-dark-animated.svg", "hemocortex.svg", "hemocortex-animated.svg", "mark.svg", "nightfall-motion.svg",
         "avatar.svg", "avatar-animated.svg", "voxel-north.svg"])?
+    // Keep existing favicon URLs in sync with the mark used by the header.
+    std.sys.Fs.write("$assets/favicon.svg", std.sys.Fs.read("brand/logo/mark.svg")?)?
     publish(assets, "brand/previews", ["project.png"])?
     publish(assets, "public/scene", ["skyfall.mp4", "skyfall.webp", "skyfall-portrait.mp4", "skyfall-portrait.webp"])?
     let tokens = std.sys.Fs.read_text("brand/tokens.css")?

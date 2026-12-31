@@ -1,0 +1,12 @@
+/dist/
+/tmp/
+.blood/
+.vamp/
+.idea/
+.DS_Store
+.env
+.env.*
+*.hcx
+*.hcx.head/
+*.pem
+*.key

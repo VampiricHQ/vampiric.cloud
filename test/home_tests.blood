@@ -1,0 +1,119 @@
+namespace cloud_site
+
+test "the launch page uses original branding and local assets" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("assets/wordmark-on-dark.svg")
+        assert page.contains("href=\"https://vampiric.tech/\">Built by the Vampiric team.</a>")
+        assert page.contains("Vampiric is a division of Voxel North Technologies Inc.")
+        assert page.contains("Vampiric Icons")
+        assert !page.contains("@icon(") && !page.contains("@notices")
+        assert !page.contains("<script") && !page.contains("src=\"https:")
+        assert page.contains("Coming soon")
+        for section in ["features", "demo", "database", "faq"] {
+            assert page.contains("href=\"#$section\"")
+            assert page.contains("id=\"$section\"")
+        }
+    }
+}
+
+test "Cloud welcomes any Blood app and provides Vampiric defaults" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("any Blood Lang app") && page.contains("zero configuration for Vampiric")
+        assert page.contains("build and start commands") && page.contains("background workers")
+        assert page.contains("OS updates") && page.contains("SSL certificate renewals")
+        assert page.contains("logs and analytics")
+        assert page.contains("our AWS account") && page.contains("self-host")
+        assert page.contains("Hosting demo") && page.contains("Read the Vampiric docs")
+        assert !page.contains("Vampiric Cloud Connect") && !page.contains("DigitalOcean")
+    }
+}
+
+test "the landing page offers Hemocortex independently of hosting and links its own site" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("href=\"#database\">Backend demo")
+        assert page.contains("backend as a service") && page.contains("any frontend")
+        assert page.contains("any language or framework") && page.contains("separate monthly plans")
+        assert page.contains("REST API") && page.contains("private files")
+        assert page.contains("Realtime updates and server-side functions are planned")
+        assert page.contains("href=\"https://hemocortex.com/\"")
+        assert !page.contains("github.com/VampiricHQ/hemocortex")
+    }
+}
+
+test "the Hemocortex editor is a local demonstration with resettable rows" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("method=\"dialog\"") && page.contains("type=\"reset\"")
+        assert !page.contains("action=\"") && !page.contains("type=\"submit\"")
+        for name in ["posts", "authors"] {
+            assert page.contains("id=\"$name\" name=\"table\"")
+            assert page.contains("for=\"$name\"") && page.contains("<table class=\"$name\"")
+        }
+        assert page.contains("Post 1 title") && page.contains("Post 1 status")
+        assert page.contains("Author 1 name") && page.contains("Author 1 handle")
+    }
+}
+
+test "web and mobile previews share one editable set of posts" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        for name in ["web", "mobile"] {
+            assert page.contains("id=\"$name\" name=\"table\"") && page.contains("for=\"$name\"")
+        }
+        assert page.split("<table class=\"posts\"").len() == 2
+        assert page.contains("value=\"draft\" selected") && page.contains("value=\"published\"")
+        assert page.contains("No published posts yet.") && page.contains("Changes stay in this browser.")
+    }
+}
+
+test "both responsive motion sources have matching posters and respect reduced motion" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("loop muted autoplay playsinline")
+        assert page.contains("Use a still wallpaper")
+        assert page.split("(prefers-reduced-motion: no-preference)").len() == 3
+        for stem in ["nightfall", "nightfall-portrait"] {
+            for ext in ["webp", "mp4"] {
+                let name = "${stem}.$ext"
+                assert page.contains("assets/$name\"")
+                let content = std.sys.Fs.read_regular_bounded_nofollow("public/scene/$name", 2500000)?
+                assert content.len() > 0
+            }
+        }
+    }
+}
+
+test "demo exposes each release step and the two rehearsed digests" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        for step in ["build", "release", "restore"] {
+            assert page.contains("id=\"$step\" name=\"step\"")
+            assert page.contains("for=\"$step\"")
+            assert page.contains("class=\"result $step\"")
+        }
+        assert page.contains("723cc1e8") && page.contains("ebfd3983")
+    }
+}
+
+test "Vampiric Web plans one public landing page" {
+    let pages = vamp_web.static_pages(routes())?
+    assert pages == [vamp_web.StaticPage { id: 1, url: "/", file: "index.html" }]
+}
+
+test "the static page uses public links and a self-contained asset set" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("rel=\"canonical\" href=\"https://vampiric.cloud/\"")
+        assert page.contains("href=\"https://vampiric.dev/docs/\"")
+        assert !page.contains(".workers.dev") && !page.contains("localhost") && !page.contains("127.0.0.1")
+        for name in ["favicon.svg", "icon-180.png", "wordmark-on-dark.svg", "voxel-north.svg"] {
+            if name != "voxel-north.svg" { assert page.contains("assets/$name") }
+            assert std.sys.Fs.read_regular_bounded_nofollow("brand/logo/$name", 2500000)?.len() > 0
+        }
+        assert page.contains("assets/project.png")
+        assert std.sys.Fs.read_regular_bounded_nofollow("brand/previews/project.png", 2500000)?.len() > 0
+    }
+}

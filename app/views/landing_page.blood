@@ -1,0 +1,226 @@
+namespace cloud_site
+
+// Fixed markup is checked by the Blood HTML compiler. Trusted brand artwork
+// is expanded by home() from the same reviewed files as the other sites.
+priv fn landing_page() -> html.Html {
+    html"""
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vampiric Cloud · Blood app hosting and Hemocortex</title>
+  <meta name="description" content="Preview managed AWS hosting for Blood apps and Hemocortex, a standalone backend as a service for any frontend. Try a deployment and edit sample data across web and mobile.">
+  <meta name="theme-color" content="#0d0b21">
+  <link rel="canonical" href="https://vampiric.cloud/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vampiric Cloud · Blood app hosting and Hemocortex">
+  <meta property="og:description" content="Host Blood apps on AWS or connect any frontend to Hemocortex for sign-in, data, and files. Explore both services in your browser.">
+  <meta property="og:url" content="https://vampiric.cloud/">
+  <meta property="og:image" content="https://vampiric.cloud/assets/project.png">
+  <meta property="og:image:alt" content="Vampiric Cloud beneath a full moon and a flight of bats">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body id="top">
+  <a href="#content" class="skip">Skip to content</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol viewBox="0 0 24 24" id="external"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol viewBox="0 0 24 24" id="arrow"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="book"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol viewBox="0 0 24 24" id="octocat"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.4-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.3 11.3 0 0 1 6 0c2.3-1.5 3.2-1.2 3.2-1.2.7 1.6.3 2.8.2 3.1.8.9 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.5.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="logo" href="#top"><img width="682" height="128" src="assets/wordmark-on-dark.svg" alt="Vampiric Cloud"></a>
+      <nav aria-label="Main">
+        <a href="#features">Hosting</a>
+        <a href="#database">Hemocortex</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://vampiric.dev/docs/" aria-label="Vampiric docs">Docs <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
+      </nav>
+      <a class="github" href="https://github.com/VampiricHQ/web" aria-label="Vampiric framework on GitHub">
+        <svg class="ico" aria-hidden="true"><use href="#octocat"/></svg><span>GitHub</span>
+      </a>
+    </div>
+  </header>
+  <main id="content">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap intro">
+        <div class="status"><span></span>Coming soon</div>
+        <h1 id="title">Host Blood apps.<br>Power <em>any frontend.</em></h1>
+        <p>Deploy to AWS with zero configuration for Vampiric. Or use Hemocortex for sign-in, data, and files wherever your app runs.</p>
+        <div class="actions">
+          <a class="button primary" href="#demo">Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button secondary" href="#database">Backend demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="night">
+        <label class="playback" title="Toggle wallpaper motion">
+          <input type="checkbox" aria-label="Use a still wallpaper">
+          <svg class="ico pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          <svg class="ico play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 19 12 6 20Z"/></svg>
+        </label>
+        <div class="scene" aria-hidden="true">
+          <picture>
+            <source media="(max-width: 680px)" srcset="assets/nightfall-portrait.webp">
+            <img src="assets/nightfall.webp" width="1920" height="1080" alt="" fetchpriority="high">
+          </picture>
+          <video loop muted autoplay playsinline preload="none" tabindex="-1" disablepictureinpicture>
+            <source src="assets/nightfall-portrait.mp4" type="video/mp4" media="(max-width: 680px) and (prefers-reduced-motion: no-preference)">
+            <source src="assets/nightfall.mp4" type="video/mp4" media="(min-width: 681px) and (prefers-reduced-motion: no-preference)">
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features" aria-label="Planned Cloud services">
+      <div class="wrap columns">
+        <article>
+          @icon(blood-branch)
+          <h2>GitHub deploys</h2>
+          <p>Push any Blood Lang app. We’ll detect Vampiric or use your own build and start commands.</p>
+        </article>
+        <article>
+          @icon(blood-server)
+          <h2>Managed hosting</h2>
+          <p>We’ll handle OS updates and SSL certificate renewals, with logs and analytics for every release.</p>
+        </article>
+        <article>
+          @icon(blood-store)
+          <h2>Hemocortex</h2>
+          <p>Connect web, mobile, and desktop apps to one backend. Keep your frontend on any host.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="demo" class="wrap section" aria-labelledby="demo-title">
+      <div class="kicker">@icon(wing-deploy) Hosting demo</div>
+      <h2 id="demo-title">From push to production.</h2>
+      <p class="lead">Try a release on a sample Vampiric site. Everything stays in your browser.</p>
+      <fieldset class="walkthrough">
+        <legend class="sr">Choose a deployment step</legend>
+        <input class="sr" type="radio" id="build" name="step" checked>
+        <label for="build"><span>01</span> Push a change</label>
+        <input class="sr" type="radio" id="release" name="step">
+        <label for="release"><span>02</span> Deploy the build</label>
+        <input class="sr" type="radio" id="restore" name="step">
+        <label for="restore"><span>03</span> Roll back</label>
+        <div class="console" aria-live="polite">
+          <div class="console-head">@icon(night-cloud) field-notes <span class="branch">@icon(blood-branch) main</span></div>
+          <div class="result build">
+            <h3>Build verified</h3>
+            <p>The latest push renames one page from “About” to “Field guide”. The previous release is still live.</p>
+            <div class="diff"><code>guide/start/index.html</code><del>− About</del><ins>+ Field guide</ins></div>
+          </div>
+          <div class="result release">
+            <h3>New release live</h3>
+            <p>HTTPS and health checks passed. The production URL now serves the updated page.</p>
+            <div class="diff"><code>field-notes.example/guide/start/</code><strong>Field guide</strong></div>
+          </div>
+          <div class="result restore">
+            <h3>Previous release restored</h3>
+            <p>The original files are back online. Automatic deploys are paused until you resume them.</p>
+            <div class="diff"><code>field-notes.example/guide/start/</code><strong>About</strong></div>
+          </div>
+          <div class="console-foot">@icon(blood-live) Production <code class="old">723cc1e8</code><code class="new">ebfd3983</code></div>
+        </div>
+      </fieldset>
+      <a class="learn" href="https://vampiric.dev/docs/"><svg class="ico" aria-hidden="true"><use href="#book"/></svg>Read the Vampiric docs <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
+    </section>
+
+    <section id="database" class="wrap section database" aria-labelledby="database-title">
+      <div>
+        <div class="kicker">@icon(blood-store) Hemocortex</div>
+        <h2 id="database-title">One backend for all your apps.</h2>
+        <p class="lead">Your website and mobile app will share sign-in, a relational database, and private files through one API.</p>
+        <p class="lead">Use any language or framework. You won’t need a Blood app or a Vampiric hosting plan.</p>
+        <a class="learn" href="https://hemocortex.com/">Explore hemocortex.com <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <form class="editor" method="dialog" autocomplete="off" aria-label="Hemocortex sample backend" aria-describedby="editor-help">
+        <div class="console-head">@icon(blood-store) field-notes <button type="reset">@icon(midnight-rollback) Reset</button></div>
+        <fieldset>
+          <legend class="sr">Choose a sample table or app preview</legend>
+          <input class="sr" type="radio" id="posts" name="table" checked>
+          <label for="posts">Posts</label>
+          <input class="sr" type="radio" id="authors" name="table">
+          <label for="authors">Authors</label>
+          <input class="sr" type="radio" id="web" name="table">
+          <label for="web">Web</label>
+          <input class="sr" type="radio" id="mobile" name="table">
+          <label for="mobile">Mobile</label>
+          <div class="feed">
+            <div class="masthead"><strong>Field Notes</strong><span>Published posts</span></div>
+            <table class="posts" aria-label="Posts">
+              <thead><tr><th scope="col">id</th><th scope="col">title</th><th scope="col">status</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">1</th>
+                  <td><input aria-label="Post 1 title" value="Field guide"></td>
+                  <td><select aria-label="Post 1 status"><option value="published">Published</option><option value="draft">Draft</option></select></td>
+                </tr>
+                <tr><th scope="row">2</th>
+                  <td><input aria-label="Post 2 title" value="Bat calls"></td>
+                  <td><select aria-label="Post 2 status"><option value="published">Published</option><option value="draft" selected>Draft</option></select></td>
+                </tr>
+                <tr><th scope="row">3</th>
+                  <td><input aria-label="Post 3 title" value="Moonrise"></td>
+                  <td><select aria-label="Post 3 status"><option value="published">Published</option><option value="draft">Draft</option></select></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="empty">No published posts yet.</p>
+          </div>
+          <table class="authors" aria-label="Authors">
+            <thead><tr><th scope="col">id</th><th scope="col">name</th><th scope="col">handle</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1</th><td><input aria-label="Author 1 name" value="Mira Vale"></td><td><input aria-label="Author 1 handle" value="mira"></td></tr>
+              <tr><th scope="row">2</th><td><input aria-label="Author 2 name" value="Sol Reed"></td><td><input aria-label="Author 2 handle" value="sol"></td></tr>
+              <tr><th scope="row">3</th><td><input aria-label="Author 3 name" value="Ash Finch"></td><td><input aria-label="Author 3 handle" value="ash"></td></tr>
+            </tbody>
+          </table>
+        </fieldset>
+        <p id="editor-help">Edit a title or publish a draft. Web and Mobile show published posts only. Changes stay in this browser.</p>
+      </form>
+    </section>
+
+    <section id="faq" class="wrap section faq" aria-labelledby="faq-title">
+      <div><div class="kicker">@icon(night-cloud) Vampiric Cloud</div><h2 id="faq-title">Questions?</h2></div>
+      <div class="questions">
+        <details><summary>Can I use Vampiric Cloud today?</summary>
+          <p>Both services are in development. Try the <a href="#demo">hosting demo</a> or the <a href="#database">Hemocortex editor</a> with sample data. You can already <a href="https://vampiric.dev/docs/static/">build a static Vampiric site</a> and host it yourself.</p>
+        </details>
+        <details><summary>Will I need app hosting to use Hemocortex?</summary>
+          <p>No. Hemocortex will be available on its own as a backend service. You’ll be able to connect a frontend hosted anywhere, without a GitHub repository or a server of your own.</p>
+        </details>
+        <details><summary>What will Hemocortex include?</summary>
+          <p>We’re starting with authentication, access rules, private file storage, and a visual table editor with a REST API. Realtime updates and server-side functions are planned next. Follow the project at <a href="https://hemocortex.com/">hemocortex.com</a>.</p>
+        </details>
+        <details><summary>What if my Blood app doesn’t use Vampiric?</summary>
+          <p>We’re designing Cloud for any Blood Lang app. You’ll be able to set a build command for your project and a start command for each process. For Vampiric apps, we’ll infer those commands from the framework’s conventions.</p>
+        </details>
+        <details><summary>Do I need an AWS account?</summary>
+          <p>No. We’ll run your app and background workers in our AWS account. We’ll handle HTTPS and health checks. You’ll be able to view app logs and compare traffic, errors, and response times across releases. You won’t need to provision servers or share AWS keys.</p>
+        </details>
+        <details><summary>How will billing work?</summary>
+          <p>App hosting and Hemocortex will have separate monthly plans. You’ll be able to use either service on its own or combine them. Pricing and usage limits are still under review.</p>
+        </details>
+        <details><summary>Do I need Cloud to use Vampiric?</summary>
+          <p>No. The <a href="https://github.com/VampiricHQ/web">open-source framework</a> works independently of Vampiric Cloud. You can build locally and self-host on any compatible server.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <a class="logo" href="#top"><img width="682" height="128" src="assets/wordmark-on-dark.svg" alt="Vampiric Cloud, back to top"></a>
+      <a href="https://vampiric.dev/">Vampiric Web <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
+      <div class="division"><a href="https://vampiric.tech/">Built by the Vampiric team.</a> Vampiric is a division of Voxel North Technologies Inc.</div>
+    </div>
+  </footer>
+  <!-- @notices -->
+</body>
+</html>
+"""
+}

@@ -1,0 +1,7 @@
+namespace cloud_site.site
+
+// vamp:static directory
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.SystemFs } { cloud_site.build()? }
+}

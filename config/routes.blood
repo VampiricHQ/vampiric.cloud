@@ -1,0 +1,8 @@
+namespace cloud_site
+
+priv fn routes() -> Vec<vamp_web.NamedRoute> {
+    [vamp_web.named_route(1, .{
+        method: "GET", pattern: "/", name: "home",
+        handler: "home", origin: "config/routes.blood"
+    })]
+}

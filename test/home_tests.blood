@@ -78,7 +78,7 @@ test "the wallpaper switch and reduced motion settings also stop the Cloud wordm
         assert css.contains("(prefers-reduced-motion: reduce)")
         for name in ["wordmark-on-dark-animated", "nightfall-motion", "avatar-animated"] {
             let svg = std.sys.Fs.read_text("brand/logo/$name.svg")?
-            assert svg.contains("(prefers-reduced-motion: no-preference)")
+            assert svg.contains("(prefers-reduced-motion:no-preference)") || svg.contains("(prefers-reduced-motion: no-preference)")
             assert svg.contains("@keyframes vc-twinkle")
         }
     }
@@ -126,6 +126,9 @@ test "the export includes still and animated Cloud artwork" {
         for name in ["wordmark-on-dark", "wordmark-on-dark-animated", "mark", "nightfall-motion", "avatar", "avatar-animated"] {
             let file = "assets/$name.svg"
             assert std.sys.Fs.read(out.join(file)?)? == std.sys.Fs.read("brand/logo/$name.svg")?
+            let svg = std.sys.Fs.read_text(out.join(file)?)?
+            assert svg.contains("fill-rule=\"evenodd\"")
+            assert svg.contains("#BD93F9") && svg.contains("#8BE9FD") && svg.contains("#FF79C6")
         }
     }
 }

@@ -2,7 +2,7 @@
 
 # vampiric.cloud
 
-[![Vampiric Cloud beneath a full moon](brand/previews/project.png)](https://vampiric.cloud/)
+[![Vampiric Cloud beside a floating castle with waterfalls cascading into the clouds](brand/previews/project.png)](https://vampiric.cloud/)
 
 The public marketing site for Vampiric Cloud. [Vampiric Web](https://vampiric.dev/docs/) generates the site at build time from Blood templates. The hosting walkthrough and Hemocortex demo use HTML and CSS. All sample edits stay in the browser. The build needs no database, account, server application or deployment credentials.
 
@@ -31,7 +31,7 @@ The [website icon](brand/logo/favicon.svg) adds a pink pointer to distinguish th
 
 - [Routes](config/routes.blood) and [the static entry point](config/static.blood) select the public page. [The exporter](main.blood) writes an explicit list of assets and combines [brand tokens](brand/tokens.css) with [the stylesheet](app/assets/home.css).
 - [The typed template](app/pages/landing_page.blood) contains the page and both demos. [The home page](app/pages/home.blood) inserts the local icons and their notices. Try the hosting rollback, change a post from draft to published, compare web and mobile, then reset the sample data.
-- [Nightfall](public/scene/) includes desktop and portrait loops and matching stills. Check the pause button, reduced motion and keyboard navigation at both sizes. Preserve the Voxel North credit.
+- [Skyfall](public/scene/) includes 12-second desktop and portrait loops and matching stills. The [Omarchy theme](https://github.com/VampiricHQ/omarchy/tree/main/backgrounds) has the 4K originals. Check the pause button, reduced motion and keyboard navigation at both sizes. Preserve the Voxel North credit.
 - Review changes to the framework source with `vamp web update --dry-run`. Keep [the module digests](vamp-web.lock.json), [Web license](framework/vamp_web/LICENSE), [Vampiric license](brand/LICENSE-vampiric.txt) and [icon notices](brand/icons/NOTICES.txt) with their sources.
 
 ## Cloudflare publishing

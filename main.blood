@@ -16,7 +16,7 @@ fn export_page(out: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malfo
         "wordmark-on-dark-animated.svg", "hemocortex.svg", "hemocortex-animated.svg", "mark.svg", "nightfall-motion.svg",
         "avatar.svg", "avatar-animated.svg", "voxel-north.svg"])?
     publish(assets, "brand/previews", ["project.png"])?
-    publish(assets, "public/scene", ["nightfall.mp4", "nightfall.webp", "nightfall-portrait.mp4", "nightfall-portrait.webp"])?
+    publish(assets, "public/scene", ["skyfall.mp4", "skyfall.webp", "skyfall-portrait.mp4", "skyfall-portrait.webp"])?
     let tokens = std.sys.Fs.read_text("brand/tokens.css")?
     let css = std.sys.Fs.read_text("app/assets/home.css")?
     std.sys.write_text("$assets/site.css", "$tokens\n$css")?

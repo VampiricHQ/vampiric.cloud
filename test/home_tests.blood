@@ -94,7 +94,7 @@ test "both responsive motion sources have matching posters and respect reduced m
         assert page.contains("loop muted autoplay playsinline")
         assert page.contains("Use a still wallpaper")
         assert page.split("(prefers-reduced-motion: no-preference)").len() == 3
-        for stem in ["nightfall", "nightfall-portrait"] {
+        for stem in ["skyfall", "skyfall-portrait"] {
             for ext in ["webp", "mp4"] {
                 let name = "${stem}.$ext"
                 assert page.contains("assets/$name\"")
@@ -127,6 +127,9 @@ test "the export includes still and animated Cloud artwork" {
         let out = std.r#test.TempDir.new()?
         defer out.close_quiet()
         export_page(out.path())?
+        for scene in ["skyfall.mp4", "skyfall.webp", "skyfall-portrait.mp4", "skyfall-portrait.webp"] {
+            assert std.sys.Fs.read(out.join("assets/$scene")?)? == std.sys.Fs.read("public/scene/$scene")?
+        }
         for name in ["wordmark-on-dark", "wordmark-on-dark-animated", "mark", "nightfall-motion", "avatar", "avatar-animated"] {
             let file = "assets/$name.svg"
             assert std.sys.Fs.read(out.join(file)?)? == std.sys.Fs.read("brand/logo/$name.svg")?

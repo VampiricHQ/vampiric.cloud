@@ -18,7 +18,7 @@ priv fn landing_page() -> html.Html {
   <meta property="og:description" content="Host Blood apps on AWS or connect any frontend to Hemocortex for sign-in, data, and files. Explore both services in your browser.">
   <meta property="og:url" content="https://vampiric.cloud/">
   <meta property="og:image" content="https://vampiric.cloud/assets/project.png">
-  <meta property="og:image:alt" content="Vampiric Cloud beneath a full moon and a flight of bats">
+  <meta property="og:image:alt" content="Vampiric Cloud beside a floating castle with waterfalls cascading into the clouds">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -68,12 +68,12 @@ priv fn landing_page() -> html.Html {
         </label>
         <div class="scene" aria-hidden="true">
           <picture>
-            <source media="(max-width: 680px)" srcset="assets/nightfall-portrait.webp">
-            <img src="assets/nightfall.webp" width="1920" height="1080" alt="" fetchpriority="high">
+            <source media="(max-width: 680px)" srcset="assets/skyfall-portrait.webp">
+            <img src="assets/skyfall.webp" width="1600" height="900" alt="" fetchpriority="high">
           </picture>
           <video loop muted autoplay playsinline preload="none" tabindex="-1" disablepictureinpicture>
-            <source src="assets/nightfall-portrait.mp4" type="video/mp4" media="(max-width: 680px) and (prefers-reduced-motion: no-preference)">
-            <source src="assets/nightfall.mp4" type="video/mp4" media="(min-width: 681px) and (prefers-reduced-motion: no-preference)">
+            <source src="assets/skyfall-portrait.mp4" type="video/mp4" media="(max-width: 680px) and (prefers-reduced-motion: no-preference)">
+            <source src="assets/skyfall.mp4" type="video/mp4" media="(min-width: 681px) and (prefers-reduced-motion: no-preference)">
           </video>
         </div>
       </div>

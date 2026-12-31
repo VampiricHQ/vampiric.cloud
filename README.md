@@ -17,7 +17,11 @@ vamp build --release
 vamp preview --port 4180
 ```
 
-Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export consists of one page and ten assets. Serve MP4 as `video/mp4` and WebP as `image/webp`.
+Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export consists of one page and fifteen assets. Serve MP4 as `video/mp4` and WebP as `image/webp`.
+
+## Cloud artwork
+
+The cyan cloud frames the North Star, lilac wings and pink drop shared with Web and Tech. Use the [mark](brand/logo/mark.svg), [app icon](brand/logo/avatar.svg) or [wordmark](brand/logo/wordmark-on-dark.svg) on dark backgrounds. The [animated mark](brand/logo/nightfall-motion.svg), [animated icon](brand/logo/avatar-animated.svg) and [animated wordmark](brand/logo/wordmark-on-dark-animated.svg) respect reduced motion. The site's pause control switches both wordmarks and the wallpaper to stills.
 
 ## Editing
 

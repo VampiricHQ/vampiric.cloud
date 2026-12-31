@@ -40,6 +40,9 @@ a,summary,label { touch-action: manipulation }
 header { position: absolute; width: 100%; z-index: 2; background: linear-gradient(#09081b96,transparent) }
 .bar { height: 94px; justify-content: space-between; gap: 40px }
 .logo img { width: 224px }
+.logo .still { display: none }
+body:has(.playback input:checked) .logo .motion { display: none }
+body:has(.playback input:checked) .logo .still { display: block }
 nav { gap: clamp(22px, 3vw, 50px); margin-left: auto }
 .bar a,.foot a { white-space: nowrap; gap: 5px; color: #eeeafc; font-size: 16px }
 .bar a:hover,.foot a:hover { color: var(--rose) }
@@ -289,7 +292,8 @@ footer { border-top: 1px solid var(--hairline) }
   .bar nav a { font-size: 13px }
 }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
-  .playback,.scene video { display: none }
+  .playback,.scene video,.logo .motion { display: none }
+  .logo .still { display: block }
   .button { transition: none }
   .button:hover { transform: none }
 }

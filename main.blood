@@ -12,7 +12,9 @@ fn export_page(out: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malfo
     let pages = vamp_web.static_pages(routes()) ?? fail std.sys.io(.Invalid, "invalid Cloud routes")
     let assets = "$out/assets"
     std.sys.Fs.make_dir_all(assets)?
-    publish(assets, "brand/logo", ["favicon.svg", "icon-180.png", "wordmark-on-dark.svg", "voxel-north.svg"])?
+    publish(assets, "brand/logo", ["favicon.svg", "icon-180.png", "wordmark-on-dark.svg",
+        "wordmark-on-dark-animated.svg", "mark.svg", "nightfall-motion.svg",
+        "avatar.svg", "avatar-animated.svg", "voxel-north.svg"])?
     publish(assets, "brand/previews", ["project.png"])?
     publish(assets, "public/scene", ["nightfall.mp4", "nightfall.webp", "nightfall-portrait.mp4", "nightfall-portrait.webp"])?
     let tokens = std.sys.Fs.read_text("brand/tokens.css")?

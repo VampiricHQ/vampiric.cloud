@@ -1,9 +1,11 @@
 namespace cloud_site
 
-test "the launch page uses original branding and local assets" {
+test "the launch page uses the Cloud identity and local assets" {
     provide { std.sys.SystemFs } {
         let page = home()?
-        assert page.contains("assets/wordmark-on-dark.svg")
+        assert page.split("assets/wordmark-on-dark.svg").len() == 3
+        assert page.split("assets/wordmark-on-dark-animated.svg").len() == 3
+        assert page.contains("Use a still wallpaper and logos")
         assert page.contains("href=\"https://vampiric.tech/\">Built by the Vampiric team.</a>")
         assert page.contains("Vampiric is a division of Voxel North Technologies Inc.")
         assert page.contains("Vampiric Icons")
@@ -69,6 +71,19 @@ test "web and mobile previews share one editable set of posts" {
     }
 }
 
+test "the wallpaper switch and reduced motion settings also stop the Cloud wordmarks" {
+    provide { std.sys.SystemFs } {
+        let css = std.sys.Fs.read_text("app/assets/home.css")?
+        assert css.contains("body:has(.playback input:checked) .logo .motion")
+        assert css.contains("(prefers-reduced-motion: reduce)")
+        for name in ["wordmark-on-dark-animated", "nightfall-motion", "avatar-animated"] {
+            let svg = std.sys.Fs.read_text("brand/logo/$name.svg")?
+            assert svg.contains("(prefers-reduced-motion: no-preference)")
+            assert svg.contains("@keyframes vc-twinkle")
+        }
+    }
+}
+
 test "both responsive motion sources have matching posters and respect reduced motion" {
     provide { std.sys.SystemFs } {
         let page = home()?
@@ -101,6 +116,18 @@ test "demo exposes each release step and the two rehearsed digests" {
 test "Vampiric Web plans one public landing page" {
     let pages = vamp_web.static_pages(routes())?
     assert pages == [vamp_web.StaticPage { id: 1, url: "/", file: "index.html" }]
+}
+
+test "the export includes still and animated Cloud artwork" {
+    provide { std.sys.SystemEnv, std.sys.SystemFs } {
+        let out = std.r#test.TempDir.new()?
+        defer out.close_quiet()
+        export_page(out.path())?
+        for name in ["wordmark-on-dark", "wordmark-on-dark-animated", "mark", "nightfall-motion", "avatar", "avatar-animated"] {
+            let file = "assets/$name.svg"
+            assert std.sys.Fs.read(out.join(file)?)? == std.sys.Fs.read("brand/logo/$name.svg")?
+        }
+    }
 }
 
 test "the static page uses public links and a self-contained asset set" {

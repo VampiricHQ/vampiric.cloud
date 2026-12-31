@@ -34,7 +34,10 @@ priv fn landing_page() -> html.Html {
   </svg>
   <header>
     <div class="wrap bar">
-      <a class="logo" href="#top"><img width="682" height="128" src="assets/wordmark-on-dark.svg" alt="Vampiric Cloud"></a>
+      <a class="logo" href="#top" aria-label="Vampiric Cloud">
+        <img class="motion" width="682" height="128" src="assets/wordmark-on-dark-animated.svg" alt="">
+        <img class="still" width="682" height="128" src="assets/wordmark-on-dark.svg" alt="">
+      </a>
       <nav aria-label="Main">
         <a href="#features">Hosting</a>
         <a href="#database">Hemocortex</a>
@@ -58,8 +61,8 @@ priv fn landing_page() -> html.Html {
         </div>
       </div>
       <div class="night">
-        <label class="playback" title="Toggle wallpaper motion">
-          <input type="checkbox" aria-label="Use a still wallpaper">
+        <label class="playback" title="Toggle wallpaper and logo motion">
+          <input type="checkbox" aria-label="Use a still wallpaper and logos">
           <svg class="ico pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
           <svg class="ico play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 19 12 6 20Z"/></svg>
         </label>
@@ -214,7 +217,10 @@ priv fn landing_page() -> html.Html {
   </main>
   <footer>
     <div class="wrap foot">
-      <a class="logo" href="#top"><img width="682" height="128" src="assets/wordmark-on-dark.svg" alt="Vampiric Cloud, back to top"></a>
+      <a class="logo" href="#top" aria-label="Vampiric Cloud, back to top">
+        <img class="motion" width="682" height="128" src="assets/wordmark-on-dark-animated.svg" alt="">
+        <img class="still" width="682" height="128" src="assets/wordmark-on-dark.svg" alt="">
+      </a>
       <a href="https://vampiric.dev/">Vampiric Web <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       <div class="division"><a href="https://vampiric.tech/">Built by the Vampiric team.</a> Vampiric is a division of Voxel North Technologies Inc.</div>
     </div>

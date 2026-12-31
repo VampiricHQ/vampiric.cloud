@@ -10,3 +10,4 @@
 *.hcx.head/
 *.pem
 *.key
+.cloudflare/

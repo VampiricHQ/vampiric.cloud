@@ -25,3 +25,11 @@ Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the cont
 - [The typed template](app/views/landing_page.blood) contains the page and both demos. [The view](app/views/home.blood) inserts the local icons and their notices. Try the hosting rollback, change a post from draft to published, compare web and mobile, then reset the sample data.
 - [Nightfall](public/scene/) includes desktop and portrait loops and matching stills. Check the pause button, reduced motion and keyboard navigation at both sizes. Preserve the Voxel North credit.
 - Review changes to the vendored framework with `vamp web update --dry-run`. Keep [the module digests](vamp-web.lock.json), [Web license](vendor/vamp_web/LICENSE), [Vampiric license](brand/LICENSE-vampiric.txt) and [icon notices](brand/icons/NOTICES.txt) with their sources.
+
+## Cloudflare publishing
+
+[Deploy website](.github/workflows/deploy.yml) runs on pushes to `main` and manual runs on that branch in this repository. It checks the pinned tools, runs the tests, builds with Vampiric Web and compares the staged assets with `dist/`. Only those static files are published. The existing Worker serves [vampiric.cloud](https://vampiric.cloud/) and [www.vampiric.cloud](https://www.vampiric.cloud/). This workflow leaves domain bindings and DNS alone.
+
+A maintainer can enable publishing by adding both `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as [repository Actions secrets](https://github.com/VampiricHQ/vampiric.cloud/settings/secrets/actions). Scope a dedicated token to publishing Worker versions and deployments in the intended account. Leave both values out of source, pull requests and logs. If either is missing, the workflow checks the build and skips publishing.
+
+Before enabling publishing, confirm both hostnames, the current production version and the account's usage budget. Traffic and builds may incur charges under the applicable plans. Adding secrets alone does not start a run. The next push to `main` or manual run sends all traffic to the new version and checks both homepages. If a check fails after publication, disable the workflow, restore the previous version in the Cloudflare Workers dashboard and verify both URLs. To retire publishing, disable the workflow, revoke the dedicated token and remove both secrets.

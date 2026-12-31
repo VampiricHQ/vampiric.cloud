@@ -1,0 +1,10 @@
+{
+  "name": "vampiric-cloud",
+  "compatibilityDate": "2026-12-08",
+  "domains": [
+    "vampiric.cloud",
+    "www.vampiric.cloud"
+  ],
+  "workersDev": false,
+  "previewUrls": false
+}

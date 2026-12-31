@@ -222,7 +222,7 @@ priv fn landing_page() -> html.Html {
         <img class="still" width="682" height="128" src="assets/wordmark-on-dark.svg" alt="">
       </a>
       <a href="https://vampiric.dev/">Vampiric Web <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
-      <div class="division"><a href="https://vampiric.tech/">Built with 💜 by Vampiric Tech</a> Vampiric is a division of Voxel North Technologies Inc.</div>
+      <div class="division"><a href="https://vampiric.tech/">Built with 💜 by Vampiric Tech</a></div>
     </div>
   </footer>
   <!-- @notices -->

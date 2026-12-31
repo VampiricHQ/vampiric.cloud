@@ -11,7 +11,7 @@ test "the launch page uses the Cloud identity and local assets" {
             assert std.sys.Fs.read_regular_bounded_nofollow("brand/logo/$name", 2500000)?.len() > 0
         }
         assert page.contains("href=\"https://vampiric.tech/\">Built with 💜 by Vampiric Tech</a>")
-        assert page.contains("Vampiric is a division of Voxel North Technologies Inc.")
+        assert !page.contains("Vampiric is a division of Voxel North Technologies Inc.")
         assert page.contains("Vampiric Icons")
         assert !page.contains("@icon(") && !page.contains("@notices")
         assert !page.contains("<script") && !page.contains("src=\"https:")

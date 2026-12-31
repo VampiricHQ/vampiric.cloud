@@ -1,3 +1,5 @@
+<img src="brand/logo/vampiriccloud-site-animated.svg" width="64" height="64" alt="">
+
 # vampiric.cloud
 
 [![Vampiric Cloud beneath a full moon](brand/previews/project.png)](https://vampiric.cloud/)
@@ -22,6 +24,8 @@ Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the cont
 ## Cloud artwork
 
 The Cutout mark pairs a lilac cloud with a transparent bat, cyan North Star and pink drop. Use the [mark](brand/logo/mark.svg), [app icon](brand/logo/avatar.svg) or [wordmark](brand/logo/wordmark-on-dark.svg) on dark backgrounds. The [animated mark](brand/logo/nightfall-motion.svg), [animated icon](brand/logo/avatar-animated.svg) and [animated wordmark](brand/logo/wordmark-on-dark-animated.svg) respect reduced motion. The site's pause control switches both wordmarks and the wallpaper to stills.
+
+The [website icon](brand/logo/favicon.svg) adds a pink pointer to distinguish the marketing site from the platform. An [animated version](brand/logo/vampiriccloud-site-animated.svg) keeps the wingbeats and respects reduced motion.
 
 ## Editing
 

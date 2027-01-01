@@ -20,7 +20,10 @@ You can already try **Hemocortex Studio**, the open-source database GUI. In a Va
 
 Use [Blood 0.0.30](https://github.com/anomalyco/blood/tree/v0.0.30) and [Vamp CLI 0.0.19](https://github.com/VampiricHQ/cli/releases/tag/v0.0.19) with the vendored Vampiric Web 0.0.19 modules. Follow the [installation guide](https://vampiric.dev/cli/#install), then run these commands from the repository root.
 
+Vamp CLI 0.0.19 still starts Blood with `BLOOD_TOOLCHAIN=0.0.24`. Put [`tools/blood`](tools/blood) first on `PATH` so that request uses the pinned 0.0.30 compiler.
+
 ```sh
+export PATH="$PWD/tools:$PATH"
 blood check --frozen
 blood lint
 blood test

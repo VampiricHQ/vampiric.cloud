@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Vamp CLI 0.0.19 still starts Blood with BLOOD_TOOLCHAIN=0.0.24.
+# This checkout is pinned to Blood 0.0.30, so remap that request.
+set -euo pipefail
+
+wrapper_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+real_blood=""
+old_ifs=$IFS
+IFS=:
+for dir in $PATH; do
+  [ -n "$dir" ] || dir=.
+  resolved=$(CDPATH= cd -- "$dir" 2>/dev/null && pwd) || continue
+  [ "$resolved" = "$wrapper_dir" ] && continue
+  if [ -x "$resolved/blood" ] && [ ! -d "$resolved/blood" ]; then
+    real_blood="$resolved/blood"
+    break
+  fi
+done
+IFS=$old_ifs
+
+if [ -z "$real_blood" ]; then
+  echo "blood: Blood 0.0.30 compiler not found on PATH" >&2
+  exit 127
+fi
+
+if [ "${BLOOD_TOOLCHAIN:-}" = "0.0.24" ]; then
+  export BLOOD_TOOLCHAIN=0.0.30
+fi
+
+exec "$real_blood" "$@"

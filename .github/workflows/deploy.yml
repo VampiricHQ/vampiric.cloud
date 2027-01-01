@@ -40,6 +40,7 @@ jobs:
           tar xf vamp.tar -C vamp
           echo "$PWD/blood" >> "$GITHUB_PATH"
           echo "$PWD/vamp/bin" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/tools" >> "$GITHUB_PATH"
       - name: Verify and build the public site
         run: |
           blood pkg fetch

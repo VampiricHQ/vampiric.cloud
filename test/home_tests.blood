@@ -32,14 +32,20 @@ test "the launch page uses the Cloud identity and local assets" {
     }
 }
 
-test "Cloud welcomes any Blood app and provides Vampiric defaults" {
+test "the page and sharing card present all three Cloud products as a preview" {
     provide { std.sys.SystemFs } {
         let page = home()?
-        assert page.contains("any Blood Lang app") && page.contains("zero configuration for Vampiric")
-        assert page.contains("build and start commands") && page.contains("background workers")
-        assert page.contains("OS updates") && page.contains("SSL certificate renewals")
-        assert page.contains("logs and analytics")
-        assert page.contains("our AWS account") && page.contains("self-host")
+        for product in ["Vampiric Site", "Vampiric Hosting", "Vampiric Backend"] {
+            assert page.contains("<h2>$product</h2>")
+        }
+        assert page.contains("Blood Web and Vampiric Web") && page.contains("other Blood frameworks")
+        assert page.contains("build and start settings") && page.contains("self-host")
+        assert page.contains("Cloud is in development") && page.contains("Pricing and usage limits are still under review")
+        assert page.contains("AWS is one hosting option we’re evaluating") && page.contains("Both demos run locally")
+        assert page.contains(r#"property="og:description" content="Preview"#)
+        for promise in ["zero configuration", "our AWS account", "Automatic deploys are paused", "separate monthly plans"] {
+            assert !page.contains(promise)
+        }
         assert page.contains("Hosting demo") && page.contains("Read the Vampiric docs")
         assert !page.contains("Vampiric Cloud Connect") && !page.contains("DigitalOcean")
     }
@@ -50,9 +56,9 @@ test "the landing page offers Hemocortex independently of hosting and links its 
         let page = home()?
         assert page.contains("href=\"#database\">Backend demo")
         assert page.contains("backend as a service") && page.contains("any frontend")
-        assert page.contains("any language or framework") && page.contains("separate monthly plans")
+        assert page.contains("any language or framework") && page.contains("without a hosting plan")
         assert page.contains("REST API") && page.contains("private files")
-        assert page.contains("Realtime updates and server-side functions are planned")
+        assert page.contains("powered by Hemocortex")
         assert page.contains("href=\"https://hemocortex.com/\"")
         assert !page.contains("github.com/VampiricHQ/hemocortex")
     }
@@ -65,8 +71,12 @@ test "the preview distinguishes the local database GUI from the Cloud site build
         let sections = demo.after.split_once("id=\"faq\"") ?? fail std.Malformed { at: 0 }
         assert sections.before.contains("Hemocortex Studio") && sections.before.contains("open-source database GUI")
         assert sections.before.contains("<code>vamp db studio</code>") && !sections.before.contains("Vampiric Canvas")
+        assert sections.before.contains("<code>vamp db studio --backend</code>")
+        assert sections.before.contains("separate local database")
         assert sections.after.contains("Vampiric Canvas") && sections.after.contains("proprietary visual site builder")
         assert sections.after.contains("exclusively for Vampiric Cloud sites")
+        assert sections.after.contains("Cloud CMS") && sections.after.contains("static export")
+        assert sections.after.contains("forms need a connected backend")
     }
 }
 
@@ -135,6 +145,8 @@ test "demo exposes each release step and the two rehearsed digests" {
             assert page.contains("class=\"result $step\"")
         }
         assert page.contains("723cc1e8") && page.contains("ebfd3983")
+        assert page.contains("simulated release") && page.contains("Nothing goes live")
+        assert page.contains("field-notes.example/guide/start/")
     }
 }
 
@@ -148,7 +160,12 @@ test "the export includes still and animated Cloud artwork" {
         let out = std.r#test.TempDir.new()?
         defer out.close_quiet()
         export_page(out.path())?
+        assert std.sys.Fs.list(out.path())?.len() == 3
+        assert std.sys.Fs.list(out.join("assets")?)?.len() == 17
         let page = std.sys.Fs.read_text(out.join("index.html")?)?
+        assert page == home()?
+        assert std.sys.Fs.read(out.join("assets/project.png")?)? == std.sys.Fs.read("brand/previews/project.png")?
+        assert std.sys.Fs.read_text(out.join("assets/site.css")?)?.contains(".walkthrough")
         assert page.contains(r#"rel="icon" href="assets/mark.svg""#)
         assert page.contains(r#"rel="apple-touch-icon" href="assets/icon-180.png?v=2""#)
         assert std.sys.Fs.read(out.join("assets/favicon.svg")?)? == std.sys.Fs.read("brand/logo/mark.svg")?

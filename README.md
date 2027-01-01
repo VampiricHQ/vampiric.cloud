@@ -8,8 +8,13 @@ The public marketing site for Vampiric Cloud. [Vampiric Web](https://vampiric.de
 
 ## Products in the preview
 
-- **Hemocortex Studio** is the open-source database GUI. Run `vamp db studio` in a project to open it locally. The table demo on this site uses fictional data and never connects to your database.
-- **Vampiric Canvas** is the proprietary visual site builder in development exclusively for Vampiric Cloud sites. The FAQ introduces Canvas. This repository contains only the public marketing site.
+Vampiric Cloud is in development. The site introduces three planned products.
+
+- **Vampiric Site** will use Vampiric Canvas, the proprietary visual builder exclusive to Cloud. The FAQ explains how a static export differs from a site connected to the CMS.
+- **Vampiric Hosting** will support Blood apps. The release walkthrough simulates a static site update and rollback.
+- **Vampiric Backend** will provide a managed backend powered by Hemocortex. The table demo shows fictional posts shared by two app previews.
+
+You can already try **Hemocortex Studio**, the open-source database GUI. In a Vampiric project, run `vamp db studio` for local tables or `vamp db studio --backend` for a separate database with a data API. Neither browser demo connects to your database.
 
 ## Build locally
 
@@ -24,7 +29,7 @@ vamp build --release
 vamp preview --port 4180
 ```
 
-Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export consists of one page and seventeen assets. Serve MP4 as `video/mp4` and WebP as `image/webp`.
+Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export includes one page, a root favicon and seventeen files under `assets/`. Serve MP4 as `video/mp4` and WebP as `image/webp`.
 
 ## Cloud artwork
 

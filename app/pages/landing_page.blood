@@ -9,13 +9,13 @@ priv fn landing_page() -> html.Html {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vampiric Cloud · Blood app hosting and Hemocortex</title>
-  <meta name="description" content="Preview managed AWS hosting for Blood apps and Hemocortex, a standalone backend as a service for any frontend. Try a deployment and edit sample data across web and mobile.">
+  <title>Vampiric Cloud · Sites, Blood app hosting and backends</title>
+  <meta name="description" content="Explore plans for visual site design, Blood app hosting and a managed backend powered by Hemocortex. Try a sample release and edit fictional data in your browser.">
   <meta name="theme-color" content="#0d0b21">
   <link rel="canonical" href="https://vampiric.cloud/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Vampiric Cloud · Blood app hosting and Hemocortex">
-  <meta property="og:description" content="Host Blood apps on AWS or connect any frontend to Hemocortex for sign-in, data, and files. Explore both services in your browser.">
+  <meta property="og:title" content="Vampiric Cloud · Sites, Blood app hosting and backends">
+  <meta property="og:description" content="Preview plans for Vampiric Canvas, hosting for Blood apps and a backend for any frontend. Try two browser demos while Cloud is in development.">
   <meta property="og:url" content="https://vampiric.cloud/">
   <meta property="og:image" content="https://vampiric.cloud/assets/project.png">
   <meta property="og:image:alt" content="Vampiric Cloud beside a floating castle with waterfalls cascading into the clouds">
@@ -39,8 +39,8 @@ priv fn landing_page() -> html.Html {
         <img class="still" width="682" height="128" src="assets/wordmark-on-dark.svg" alt="">
       </a>
       <nav aria-label="Main">
-        <a href="#features">Hosting</a>
-        <a href="#database">Hemocortex</a>
+        <a href="#features">Products</a>
+        <a href="#database">Backend</a>
         <a href="#faq">FAQ</a>
         <a href="https://vampiric.dev/docs/" aria-label="Vampiric docs">Docs <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       </nav>
@@ -54,7 +54,7 @@ priv fn landing_page() -> html.Html {
       <div class="wrap intro">
         <div class="status"><span></span>Coming soon</div>
         <h1 id="title">Host Blood apps.<br>Power <em>any frontend.</em></h1>
-        <p>Deploy to AWS with zero configuration for Vampiric. Or use Hemocortex for sign-in, data, and files wherever your app runs.</p>
+        <p>We’re building tools to design sites, host Blood apps and connect any frontend to a managed Hemocortex database.</p>
         <div class="actions">
           <a class="button primary" href="#demo">Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#database">Backend demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -83,18 +83,18 @@ priv fn landing_page() -> html.Html {
       <div class="wrap columns">
         <article>
           @icon(blood-branch)
-          <h2>GitHub deploys</h2>
-          <p>Push any Blood Lang app. We’ll detect Vampiric or use your own build and start commands.</p>
+          <h2>Vampiric Site</h2>
+          <p>Design responsive pages in Vampiric Canvas. Export a static site or connect a CMS and forms.</p>
         </article>
         <article>
           @icon(blood-server)
-          <h2>Managed hosting</h2>
-          <p>We’ll handle OS updates and SSL certificate renewals, with logs and analytics for every release.</p>
+          <h2>Vampiric Hosting</h2>
+          <p>Review build and start settings for Blood Web and Vampiric Web apps before a release.</p>
         </article>
         <article>
           <span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span>
-          <h2>Hemocortex</h2>
-          <p>Connect web, mobile, and desktop apps to one backend. Keep your frontend on any host.</p>
+          <h2>Vampiric Backend</h2>
+          <p>Share sign-in, data and private files across web, mobile and desktop apps with Hemocortex.</p>
         </article>
       </div>
     </section>
@@ -102,7 +102,7 @@ priv fn landing_page() -> html.Html {
     <section id="demo" class="wrap section" aria-labelledby="demo-title">
       <div class="kicker">@icon(wing-deploy) Hosting demo</div>
       <h2 id="demo-title">From push to production.</h2>
-      <p class="lead">Try a release on a sample Vampiric site. Everything stays in your browser.</p>
+      <p class="lead">Step through a simulated release for a sample site. Nothing goes live or leaves your browser.</p>
       <fieldset class="walkthrough">
         <legend class="sr">Choose a deployment step</legend>
         <input class="sr" type="radio" id="build" name="step" checked>
@@ -125,7 +125,7 @@ priv fn landing_page() -> html.Html {
           </div>
           <div class="result restore">
             <h3>Previous release restored</h3>
-            <p>The original files are back online. Automatic deploys are paused until you resume them.</p>
+            <p>The same URL serves the earlier page again. The original files are ready to use without a rebuild.</p>
             <div class="diff"><code>field-notes.example/guide/start/</code><strong>About</strong></div>
           </div>
           <div class="console-foot">@icon(blood-live) Production <code class="old">723cc1e8</code><code class="new">ebfd3983</code></div>
@@ -138,9 +138,9 @@ priv fn landing_page() -> html.Html {
       <div>
         <div class="kicker"><span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span> Hemocortex</div>
         <h2 id="database-title">One backend for all your apps.</h2>
-        <p class="lead">Your website and mobile app will share sign-in, a relational database, and private files through one API.</p>
-        <p class="lead">Use any language or framework. You won’t need a Blood app or a Vampiric hosting plan.</p>
-        <p class="lead">Edit tables locally with Hemocortex Studio, the open-source database GUI. Run <code>vamp db studio</code> to open it in your browser.</p>
+        <p class="lead">Vampiric Backend is our planned backend as a service, powered by Hemocortex. You’ll be able to use its REST API from any language or framework, without a hosting plan.</p>
+        <p class="lead">Try the open-source database GUI, Hemocortex Studio, today. Run <code>vamp db studio</code> in your project to edit local tables.</p>
+        <p class="lead">For a separate local database with a data API, run <code>vamp db studio --backend</code>.</p>
         <a class="learn" href="https://hemocortex.com/">Explore hemocortex.com <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       </div>
       <form class="editor" method="dialog" autocomplete="off" aria-label="Hemocortex sample backend" aria-describedby="editor-help">
@@ -185,7 +185,7 @@ priv fn landing_page() -> html.Html {
             </tbody>
           </table>
         </fieldset>
-        <p id="editor-help">Edit a title or publish a draft. Web and Mobile show published posts only. Changes stay in this browser.</p>
+        <p id="editor-help">Edit a sample title or mark a draft as published. Web and Mobile show published posts only. Changes stay in this browser.</p>
       </form>
     </section>
 
@@ -196,22 +196,22 @@ priv fn landing_page() -> html.Html {
           <p>Vampiric Cloud is in development. Try the <a href="#demo">hosting demo</a> or edit <a href="#database">sample Hemocortex tables</a> in your browser. You can already <a href="https://vampiric.dev/docs/static/">build a static Vampiric site</a> and host it yourself.</p>
         </details>
         <details><summary>What is Vampiric Canvas?</summary>
-          <p>We’re building Vampiric Canvas exclusively for Vampiric Cloud sites. It’s our proprietary visual site builder for arranging sections, styling pages, and previewing layouts on desktop and mobile.</p>
+          <p>We’re building Vampiric Canvas exclusively for Vampiric Cloud sites. It’s our proprietary visual site builder for arranging sections, styling pages and previewing layouts on desktop and mobile.</p>
         </details>
-        <details><summary>Will I need app hosting to use Hemocortex?</summary>
-          <p>No. Hemocortex will be available on its own as a backend service. You’ll be able to connect a frontend hosted anywhere, without a GitHub repository or a server of your own.</p>
+        <details><summary>How will the Cloud CMS work with Canvas?</summary>
+          <p>Writers will be able to preview drafts in the site layout before publishing. A connected site can show newly published articles. A static export keeps the approved version until you rebuild it, and forms need a connected backend to collect responses.</p>
         </details>
-        <details><summary>What will Hemocortex include?</summary>
-          <p>We’re starting with authentication, access rules, private file storage, and a REST API. Realtime updates and server-side functions are planned next. Follow the project at <a href="https://hemocortex.com/">hemocortex.com</a>.</p>
+        <details><summary>Will I need app hosting to use Vampiric Backend?</summary>
+          <p>No. We’re designing the managed backend to work with a frontend hosted anywhere. You’ll be able to register your apps, control access to tables and keep each user’s files private.</p>
         </details>
-        <details><summary>What if my Blood app doesn’t use Vampiric?</summary>
-          <p>We’re designing Cloud for any Blood Lang app. You’ll be able to set a build command for your project and a start command for each process. For Vampiric apps, we’ll infer those commands from the framework’s conventions.</p>
+        <details><summary>Can I use Hemocortex on its own?</summary>
+          <p>Yes. <a href="https://hemocortex.com/">Hemocortex</a> is an open-source relational database. You can embed it in an app or run it as a standalone server. The database and Hemocortex Studio work without a Cloud account.</p>
         </details>
-        <details><summary>Do I need an AWS account?</summary>
-          <p>No. We’ll run your app and background workers in our AWS account. We’ll handle HTTPS and health checks. You’ll be able to view app logs and compare traffic, errors, and response times across releases. You won’t need to provision servers or share AWS keys.</p>
+        <details><summary>Which Blood apps will Hosting support?</summary>
+          <p>We’re starting with static sites and web servers that can restart without local data. We’re working on automatic setup for Blood Web and Vampiric Web, plus explicit settings for other Blood frameworks. Apps that keep data on disk need a plan for persistent storage.</p>
         </details>
-        <details><summary>How will billing work?</summary>
-          <p>App hosting and Hemocortex will have separate monthly plans. You’ll be able to use either service on its own or combine them. Pricing and usage limits are still under review.</p>
+        <details><summary>Where will apps run and how much will hosting cost?</summary>
+          <p>AWS is one hosting option we’re evaluating. Pricing and usage limits are still under review. Both demos run locally in your browser and are free to try without an account.</p>
         </details>
         <details><summary>Do I need Cloud to use Vampiric?</summary>
           <p>No. You can build locally and self-host a <a href="https://github.com/VampiricHQ/web">Vampiric Web</a> app without installing Vamp CLI on the host.</p>

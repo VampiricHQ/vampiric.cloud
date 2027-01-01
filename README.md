@@ -37,9 +37,11 @@ vamp build --release
 vamp preview --port 4180
 ```
 
-Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export includes one page, a root favicon and seventeen files under `assets/`. Serve MP4 as `video/mp4` and WebP as `image/webp`.
+Open [the preview](http://127.0.0.1:4180/). Rebuild after changes. Only the contents of `dist/` belong on a static host. The export includes one page, a root favicon and 25 files under `assets/`. Serve MP4 as `video/mp4` and WebP as `image/webp`.
 
 ## Cloud artwork
+
+The [service marks](brand/services.md) pair each product with its own silhouette and four-second animation. The site's pause control and reduced-motion setting switch all four to stills. Keep Hemocortex's castle for the database demo.
 
 The Cutout mark pairs a lilac cloud with a transparent bat, cyan North Star and pink drop. Use the [mark](brand/logo/mark.svg), [app icon](brand/logo/avatar.svg) or [wordmark](brand/logo/wordmark-on-dark.svg) on dark backgrounds. The [animated mark](brand/logo/nightfall-motion.svg), [animated icon](brand/logo/avatar-animated.svg) and [animated wordmark](brand/logo/wordmark-on-dark-animated.svg) respect reduced motion. The site's pause control switches both wordmarks and the wallpaper to stills.
 

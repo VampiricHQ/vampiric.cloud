@@ -16,7 +16,7 @@ test "the launch page uses the Cloud identity and local assets" {
         assert page.split("assets/wordmark-on-dark-animated.svg").len() == 3
         assert page.contains("Use a still wallpaper and logos")
         for name in ["hemocortex.svg", "hemocortex-animated.svg"] {
-            assert page.split("assets/$name").len() == 3
+            assert page.split("assets/$name").len() == 2
             assert std.sys.Fs.read_regular_bounded_nofollow("brand/logo/$name", 2500000)?.len() > 0
         }
         assert page.contains("href=\"https://vampiric.tech/\">Built with 💜 by Vampiric Tech</a>")
@@ -231,9 +231,23 @@ test "the export includes still and animated Cloud artwork" {
         defer out.close_quiet()
         export_page(out.path())?
         assert std.sys.Fs.list(out.path())?.len() == 3
-        assert std.sys.Fs.list(out.join("assets")?)?.len() == 17
+        assert std.sys.Fs.list(out.join("assets")?)?.len() == 25
         let page = std.sys.Fs.read_text(out.join("index.html")?)?
         assert page == home()?
+        let section = page.split_once("id=\"features\"") ?? fail std.Malformed { at: 0 }
+        let products = section.after.split("</section>")[0]
+        for service in ["site", "hosting", "backend", "storage"] {
+            for suffix in ["", "-animated"] {
+                let name = "vampiric-$service$suffix.svg"
+                let svg = std.sys.Fs.read_text(out.join("assets/$name")?)?
+                assert svg == std.sys.Fs.read_text("brand/logo/$name")?
+                let variant = if suffix == "" { "still" } else { "motion" }
+                assert products.contains("class=\"$variant\" src=\"assets/$name\"")
+                assert svg.contains("#BD93F9") && svg.contains("#8BE9FD") && svg.contains("#FF79C6")
+                assert svg.contains("@keyframes") == (suffix != "")
+                assert svg.contains("(prefers-reduced-motion:no-preference)") == (suffix != "")
+            }
+        }
         assert std.sys.Fs.read(out.join("assets/project.png")?)? == std.sys.Fs.read("brand/previews/project.png")?
         assert std.sys.Fs.read_text(out.join("assets/site.css")?)?.contains(".walkthrough")
         assert page.contains(r#"rel="icon" href="assets/mark.svg""#)

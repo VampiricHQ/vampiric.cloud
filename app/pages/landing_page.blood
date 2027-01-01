@@ -1,5 +1,14 @@
 namespace cloud_site
 
+priv fn service_mark(service: str) -> html.Html {
+    html"""
+    <span class="logo glyph">
+      <img class="motion" src="assets/vampiric-$service-animated.svg" width="52" height="52" alt="">
+      <img class="still" src="assets/vampiric-$service.svg" width="52" height="52" alt="">
+    </span>
+    """
+}
+
 // Fixed markup is checked by the Blood HTML compiler. Trusted brand artwork
 // is expanded by home() from the same reviewed files as the other sites.
 priv fn landing_page() -> html.Html {
@@ -82,22 +91,22 @@ priv fn landing_page() -> html.Html {
     <section class="features" id="features" aria-label="Planned Cloud services">
       <div class="wrap columns">
         <article>
-          @icon(blood-branch)
+          ${service_mark("site")}
           <h2>Vampiric Site</h2>
           <p>Design responsive pages in Vampiric Canvas. Export a static site or connect a CMS and forms.</p>
         </article>
         <article>
-          @icon(blood-server)
+          ${service_mark("hosting")}
           <h2>Vampiric Hosting</h2>
           <p>Review build and start settings for Blood Web and Vampiric Web apps before a release.</p>
         </article>
         <article>
-          <span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span>
+          ${service_mark("backend")}
           <h2>Vampiric Backend</h2>
           <p>Share sign-in, data and private files across web, mobile and desktop apps with Hemocortex.</p>
         </article>
         <article>
-          @icon(blood-store)
+          ${service_mark("storage")}
           <h2>Vampiric Storage</h2>
           <p>Keep files in private buckets and share them through expiring links, wherever your app runs.</p>
         </article>

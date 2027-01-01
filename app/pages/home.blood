@@ -5,7 +5,7 @@ namespace cloud_site
 fn home() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let template = landing_page()
     let page = "${template.as_str()}\n"
-    for name in ["blood-branch", "blood-server", "midnight-rollback", "wing-deploy", "blood-live", "night-cloud", "blood-store"] {
+    for name in ["blood-branch", "midnight-rollback", "wing-deploy", "blood-live", "night-cloud", "blood-store"] {
         let svg = std.sys.Fs.read_text("brand/icons/still/$name.svg")?
         let art = svg.replace("<svg ", "<svg aria-hidden=\"true\" class=\"glyph\" ")
         page = page.replace("@icon($name)", art)

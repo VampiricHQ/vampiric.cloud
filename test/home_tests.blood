@@ -35,11 +35,20 @@ test "the launch page uses the Cloud identity and local assets" {
 test "the page and sharing card present all four Cloud products as a preview" {
     provide { std.sys.SystemFs } {
         let page = home()?
-        for product in ["Vampiric Site", "Vampiric Hosting", "Vampiric Backend", "Vampiric Storage"] {
-            assert page.contains("<h2>$product</h2>")
+        let section = page.split_once("id=\"features\"") ?? fail std.Malformed { at: 0 }
+        let products = section.after.split("</section>")[0]
+        for (product, feature, option) in [
+            ("Site", "Vampiric Canvas", "Add a CMS"),
+            ("Hosting", "Deploy Blood apps from Git", "roll back releases"),
+            ("Backend", "managed Hemocortex database", "REST API"),
+            ("Storage", "private buckets", "restore earlier versions"),
+        ] {
+            let card = products.split_once("<h2>Vampiric $product</h2>") ?? fail std.Malformed { at: 0 }
+            let description = card.after.split("</article>")[0]
+            assert description.contains(feature) && description.contains(option)
         }
         assert page.contains("Blood Web and Vampiric Web") && page.contains("other Blood frameworks")
-        assert page.contains("build and start settings") && page.contains("self-host")
+        assert page.contains("self-host")
         assert page.contains("Cloud is in development") && page.contains("Pricing and usage limits are still under review")
         assert page.contains("Storage won’t require") && page.contains("Both demos run locally")
         assert page.contains(r#"property="og:description" content="Preview"#)
@@ -57,7 +66,7 @@ test "the landing page offers Hemocortex independently of hosting and links its 
         assert page.contains("href=\"#database\">Backend demo")
         assert page.contains("backend as a service") && page.contains("any frontend")
         assert page.contains("any language or framework") && page.contains("without a hosting plan")
-        assert page.contains("REST API") && page.contains("private files")
+        assert page.contains("REST API") && page.contains("user sign-in") && page.contains("access controls")
         assert page.contains("powered by Hemocortex")
         assert page.contains("href=\"https://hemocortex.com/\"")
         assert !page.contains("github.com/VampiricHQ/hemocortex")

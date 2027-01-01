@@ -93,22 +93,22 @@ priv fn landing_page() -> html.Html {
         <article>
           ${service_mark("site")}
           <h2>Vampiric Site</h2>
-          <p>Design responsive pages in Vampiric Canvas. Export a static site or connect a CMS and forms.</p>
+          <p>Build and publish websites in Vampiric Canvas without writing code. Add a CMS so clients can edit their own content.</p>
         </article>
         <article>
           ${service_mark("hosting")}
           <h2>Vampiric Hosting</h2>
-          <p>Review build and start settings for Blood Web and Vampiric Web apps before a release.</p>
+          <p>Deploy Blood apps from Git. View logs, restart apps and roll back releases from the dashboard or Vamp CLI.</p>
         </article>
         <article>
           ${service_mark("backend")}
           <h2>Vampiric Backend</h2>
-          <p>Share sign-in, data and private files across web, mobile and desktop apps with Hemocortex.</p>
+          <p>Connect any frontend to a managed Hemocortex database. Get a REST API, user sign-in and access controls.</p>
         </article>
         <article>
           ${service_mark("storage")}
           <h2>Vampiric Storage</h2>
-          <p>Keep files in private buckets and share them through expiring links, wherever your app runs.</p>
+          <p>Store files from any app in private buckets. Use the API to restore earlier versions and create expiring download links.</p>
         </article>
       </div>
     </section>

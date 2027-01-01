@@ -1,5 +1,14 @@
 namespace cloud_site
 
+test "the self-hosting example distinguishes the starter from the Cloud preview" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("vamp new journal --yes") && page.contains("Vamp CLI 0.0.19")
+        assert page.contains("without installing Vamp CLI on the host")
+        assert page.contains("script for the archive button") && page.contains("dist/")
+    }
+}
+
 test "the launch page uses the Cloud identity and local assets" {
     provide { std.sys.SystemFs } {
         let page = home()?

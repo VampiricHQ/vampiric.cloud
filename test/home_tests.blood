@@ -127,6 +127,19 @@ test "plan comparisons distinguish monthly offers, credits and provider billing 
     }
 }
 
+test "Backend distinguishes the Firebase Spark quota from metered Blaze rates" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let panel = page.split_once("class=\"compare-backend\"") ?? fail std.Malformed { at: 0 }
+        let backend = panel.after.split("</article>")[0]
+        assert backend.contains("https://firebase.google.com/pricing\">Firebase Spark</a> <strong>&#36;0</strong>")
+        assert backend.contains("50,000 document reads per day") && backend.contains("20,000 writes per day")
+        assert backend.contains("https://cloud.google.com/firestore/pricing\">Firebase Blaze</a> <strong>Metered</strong>")
+        assert backend.contains("Iowa") && backend.contains("0.03 per 100,000") && backend.contains("0.09 per 100,000")
+        assert backend.contains("Firebase Spark / Blaze</th>") && backend.contains("One database per project")
+    }
+}
+
 test "planned freelancer referrals cover only the two site subscriptions" {
     provide { std.sys.SystemFs } {
         let page = home()?

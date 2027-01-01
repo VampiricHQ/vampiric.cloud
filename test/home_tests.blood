@@ -114,8 +114,9 @@ test "each proposed plan has a keyboard choice, matching price bar and linked co
             let offer = panel.after.split("</article>")[0]
             assert offer.contains(provider) && offer.contains("href=\"https://")
             assert offer.contains("class=\"offer\"") && offer.contains("<h3>")
-            assert offer.contains("<details class=\"compare-details\">") && offer.contains("<th scope=\"row\">")
-            assert offer.contains("· planned</th>") && offer.contains("<th scope=\"col\">Plan</th>")
+            assert offer.contains("<details class=\"compare-details\"") && offer.contains("<th scope=\"row\">")
+            let column = if id == "site" || id == "cms" { "Feature" } else { "Plan" }
+            assert offer.contains("· planned</th>") && offer.contains("<th scope=\"col\">$column</th>")
             let first = offer.split_once("class=\"rates\"") ?? fail std.Malformed { at: 0 }
             let rate = first.after.split("</li>")[0]
             assert rate.contains("<strong>&#36;$price</strong>") && rate.contains("<rect width=\"$price\"")
@@ -166,6 +167,32 @@ test "the price chart and feature table cover the same alternatives for each pro
         assert page.contains("already includes blogging") && page.contains("1,500 CMS items")
         assert page.contains("Neon Launch</a> <strong>Metered</strong>") && page.contains("Neon Launch</th>")
         assert page.contains("0.106 per compute unit hour") && page.contains("0.35 per GB-month")
+    }
+}
+
+test "builder comparisons match monthly prices and label planned features on small screens" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        for (id, plan, price) in [
+            ("site", "Site", "19"), ("site", "Webflow Basic", "25"), ("site", "Wix Light", "24"), ("site", "Squarespace Basic", "25"),
+            ("cms", "Site + CMS", "39"), ("cms", "Webflow Premium", "39"), ("cms", "Wix Core", "36"), ("cms", "Squarespace Core", "39"),
+        ] {
+            let panel = page.split_once("class=\"compare-$id\"") ?? fail std.Malformed { at: 0 }
+            let offer = panel.after.split("</article>")[0]
+            assert offer.contains("<details class=\"compare-details\" open>")
+            let table = offer.split_once("class=\"builder-features\"") ?? fail std.Malformed { at: 0 }
+            assert table.after.contains("$plan · $price USD")
+            for label in ["Vampiric · planned", "Webflow", "Wix", "Squarespace"] {
+                assert table.after.contains("aria-hidden=\"true\">$label</span>")
+            }
+            if id == "site" {
+                assert table.after.contains("Mobile layouts</th>") && table.after.contains("SEO</th>")
+                assert table.after.contains("Exports need a connected backend") && table.after.contains("Wix hosting")
+            } else {
+                assert table.after.contains("schedule approved posts") && table.after.contains("Content export</th>")
+                assert table.after.contains("Site search</th>") && table.after.contains("Capacity is under review")
+            }
+        }
     }
 }
 

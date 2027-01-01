@@ -244,7 +244,12 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .compare-details :is(th,td) { vertical-align: top; padding: 14px 20px 14px 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere }
 .compare-details th:first-child { width: 24% }
 .compare-details td { color: var(--muted) }
-.compare-details tbody tr:first-child th { color: var(--rose) }
+.compare-details table:not(.builder-features) tbody tr:first-child th { color: var(--rose) }
+.builder-features thead th:nth-child(2),.builder-features td span { color: var(--rose) }
+.compare-details .builder-features th:first-child { width: 16% }
+.builder-features td span { display: none }
+.builder-features tbody tr:first-child td { color: var(--vw-paper); font-weight: 700 }
+.builder-features tbody td:first-of-type { color: var(--vw-paper) }
 .compare-details a,.references a { color: var(--vw-cyan); text-decoration: underline; text-underline-offset: 3px }
 .compare-details a:hover,.references a:hover { color: var(--rose) }
 details { border-block-start: 1px solid var(--hairline) }
@@ -282,6 +287,13 @@ footer { border-top: 1px solid var(--hairline) }
   .columns h2 { font-size: 20px }
 }
 @media (max-width: 900px) {
+  .builder-features thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  .builder-features tbody tr { display: block; padding: 16px 0; border-top: 1px solid var(--hairline) }
+  .compare-details .builder-features tbody :is(th:first-child,td) { display: block; width: auto; border: 0; padding: 0 }
+  .builder-features tbody th { color: var(--vw-cyan); font-size: 16px }
+  .builder-features tbody td { margin-top: 10px }
+  .builder-features tbody tr:not(:first-child) td span { display: block; font-weight: 700; color: var(--vw-lilac) }
+  .builder-features tbody tr:not(:first-child) td:first-of-type span { color: var(--rose) }
   .bar { height: 80px; gap: 16px }
   .bar nav { gap: 17px }
   .bar nav a { font-size: 14px }

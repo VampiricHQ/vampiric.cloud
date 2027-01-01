@@ -12,9 +12,28 @@ priv fn price_row(label: html.Html, price: u64, terms: str) -> html.Html {
     """
 }
 
+// On narrow screens each feature stacks into four labelled plan entries.
+priv fn builder_feature(feature: str, goal: str, webflow: html.Html, wix: html.Html, squarespace: html.Html) -> html.Html {
+    html"""
+      <tr>
+        <th scope="row">$feature</th>
+        <td><span aria-hidden="true">Vampiric · planned</span>$goal</td>
+        <td><span aria-hidden="true">Webflow</span>$webflow</td>
+        <td><span aria-hidden="true">Wix</span>$wix</td>
+        <td><span aria-hidden="true">Squarespace</span>$squarespace</td>
+      </tr>
+    """
+}
+
 priv fn pricing() -> html.Html {
     let site = 19u64
     let cms = 39u64
+    let webflow_basic = 25u64
+    let webflow_premium = 39u64
+    let wix_light = 24u64
+    let wix_core = 36u64
+    let squarespace_basic = 25u64
+    let squarespace_core = 39u64
     let backend = 25u64
     let storage = 10u64
     let hosting = 39u64
@@ -40,29 +59,52 @@ priv fn pricing() -> html.Html {
           <article class="compare-site">
             <div class="offer">
               <h3>Vampiric Site</h3>
-              <p>Design a site in Canvas, preview it at different screen sizes and publish a static copy.</p>
+              <p>Design in Canvas, publish on your domain and keep a copy you can host anywhere.</p>
               <ul>
-                <li>One custom domain and 10 GiB of monthly delivery</li>
-                <li>Downloadable HTML, CSS and assets</li>
-                <li>Review changes and restore a previous release</li>
+                <li>Responsive layouts, reusable sections and shared styles</li>
+                <li>Page titles, search descriptions and social previews</li>
+                <li>Hosted contact forms with a private inbox</li>
+                <li>Static export and rollback to a previous release</li>
               </ul>
-              <p>Publishing articles with a team? Choose <strong>Site + CMS</strong>.</p>
+              <p>Need collections or scheduled posts? Choose <strong>Site + CMS</strong>. Wix Light already includes a small CMS.</p>
             </div>
             <ul class="rates" aria-label="Monthly prices for a static site">
-              ${price_row(html"<span>Vampiric Site</span>", site, "Proposed per site, including the Canvas visual builder.")}
-              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Basic</a>", 25, "Per site with a visual builder, 300 static pages and 10 GB of bandwidth. $15/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.squarespace.com/pricing\">Squarespace Basic</a>", 25, "Per site with blogging and two contributors. $19/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.wix.com/blog/wix-premium-plans\">Wix Light</a>", 24, "Per site with two collaborators and 2 GB of storage. $17/mo billed yearly.")}
+              ${price_row(html"<span>Vampiric Site</span>", site, "Proposed per site with Canvas, a custom domain and 10 GiB of monthly delivery. Form limits are under review.")}
+              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Basic</a>", webflow_basic, "Per site with a visual builder, 300 static pages and 10 GB of bandwidth. $15/mo billed yearly.")}
+              ${price_row(html"<a href=\"https://www.squarespace.com/pricing\">Squarespace Basic</a>", squarespace_basic, "Per site with blogging and two contributors. $19/mo billed yearly.")}
+              ${price_row(html"<a href=\"https://www.wix.com/blog/wix-premium-plans\">Wix Light</a>", wix_light, "Per site with two collaborators and 2 GB of storage. $17/mo billed yearly.")}
             </ul>
-            <details class="compare-details">
-              <summary>Compare design and publishing</summary>
-              <table aria-label="Site builder features">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Design tools</th><th scope="col">Publishing options</th></tr></thead>
+            <details class="compare-details" open>
+              <summary>Compare Site features side by side</summary>
+              <table class="builder-features" aria-label="Site builder features by plan">
+                <thead><tr><th scope="col">Feature</th><th scope="col">Site · planned</th><th scope="col">Webflow Basic</th><th scope="col">Wix Light</th><th scope="col">Squarespace Basic</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Site · planned</th><td>Design responsive pages in Canvas.</td><td>Publish on your domain or download the approved static release.</td></tr>
-                  <tr><th scope="row">Webflow Basic</th><td>Build responsive layouts with reusable components.</td><td>Publish static pages. <a href="https://help.webflow.com/hc/en-us/articles/33961386739347-Code-export">Code export</a> requires a paid Workspace.</td></tr>
-                  <tr><th scope="row">Squarespace Basic</th><td>Arrange blocks in separate <a href="https://support.squarespace.com/hc/en-us/articles/46306741295757-Design-mobile-page-layouts-in-Fluid-Engine">desktop and mobile layouts</a>.</td><td>Two contributors can manage pages and blog posts.</td></tr>
-                  <tr><th scope="row">Wix Light</th><td>Start with a template and edit the layout visually.</td><td>Connect a custom domain and assign <a href="https://support.wix.com/en/article/roles-permissions-information-for-site-collaborators">collaborator roles</a>.</td></tr>
+                  ${builder_feature("Monthly price", "Site · $site USD",
+                      html"Webflow Basic · $webflow_basic USD", html"Wix Light · $wix_light USD", html"Squarespace Basic · $squarespace_basic USD")}
+                  ${builder_feature("Design", "Start from a template. Reuse sections, colors and type styles.",
+                      html"<a href=\"https://help.webflow.com/hc/en-us/articles/41959932025235-Using-a-design-system-in-Webflow\">Components and variables</a> for shared styles.",
+                      html"Templates and a <a href=\"https://support.wix.com/en/article/wix-editor-working-with-elements\">drag-and-drop editor</a>.",
+                      html"Save and reuse <a href=\"https://support.squarespace.com/hc/en-us/articles/46489432825613-Save-and-reuse-page-sections\">copies of sections</a>.")}
+                  ${builder_feature("Mobile layouts", "Adjust spacing, columns and order by screen size.",
+                      html"Style layouts at <a href=\"https://help.webflow.com/hc/en-us/articles/33961300305811-Breakpoints-overview\">responsive breakpoints</a>.",
+                      html"Adjust an automatic layout in the <a href=\"https://support.wix.com/en/article/wix-editor-about-the-mobile-editor\">mobile editor</a>.",
+                      html"Arrange blocks separately for <a href=\"https://support.squarespace.com/hc/en-us/articles/46306741295757-Design-mobile-page-layouts-in-Fluid-Engine\">mobile and desktop</a>.")}
+                  ${builder_feature("SEO", "Set titles, descriptions, image alt text and social previews.",
+                      html"Edit <a href=\"https://help.webflow.com/hc/en-us/articles/33961237278611-Add-SEO-title-and-meta-description\">titles and descriptions</a> per page.",
+                      html"Edit <a href=\"https://support.wix.com/en/article/customizing-your-pages-seo-settings-in-the-seo-panel\">page metadata</a> and indexing settings.",
+                      html"Set <a href=\"https://support.squarespace.com/hc/en-us/articles/206016198-Add-SEO-descriptions-to-your-site-pages-and-products\">SEO descriptions</a> for pages and products.")}
+                  ${builder_feature("Forms", "Collect messages on the hosted site. Exports need a connected backend.",
+                      html"<a href=\"https://webflow.com/pricing\">Unlimited submissions</a> on hosted sites.",
+                      html"<a href=\"https://support.wix.com/en/article/wix-forms-upgrading-wix-forms\">Four lead forms</a>, up to ten fields each.",
+                      html"Collect submissions with <a href=\"https://support.squarespace.com/hc/en-us/articles/206566737-Form-blocks\">form blocks</a>.")}
+                  ${builder_feature("Content", "Static pages. Add Site + CMS for collections.",
+                      html"<a href=\"https://webflow.com/pricing\">300 static pages</a>. CMS requires Premium.",
+                      html"Up to <a href=\"https://support.wix.com/en/article/cms-understanding-collection-storage-limits-and-quotas\">1,500 CMS items</a>.",
+                      html"Pages and <a href=\"https://support.squarespace.com/hc/en-us/articles/206543727-Add-edit-and-publish-blog-posts\">blog posts</a>.")}
+                  ${builder_feature("Export", "Download HTML, CSS and assets with the plan.",
+                      html"<a href=\"https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code\">Code export</a> requires a paid Workspace.",
+                      html"The site runs on <a href=\"https://support.wix.com/en/article/exporting-or-embedding-your-wix-site-elsewhere\">Wix hosting</a>.",
+                      html"Export selected content as <a href=\"https://support.squarespace.com/hc/en-us/articles/206566687-Export-your-site-content\">WordPress XML</a>.")}
                 </tbody>
               </table>
             </details>
@@ -70,31 +112,54 @@ priv fn pricing() -> html.Html {
 
           <article class="compare-cms">
             <div class="offer">
-              <h3>Site + Cloud CMS</h3>
-              <p>Give writers a place to edit stories and see drafts in the actual page layout before publication.</p>
+              <h3>Vampiric Site + CMS</h3>
+              <p>Design the layout once. Let clients update articles, portfolios and directories without editing the design.</p>
               <ul>
-                <li>Canvas and one connected CMS in a single plan</li>
-                <li>Reusable collections and article templates</li>
-                <li>Review drafts and compare revisions</li>
+                <li>Everything in Site, plus linked collections and dynamic pages</li>
+                <li>Search, filters and SEO settings for each item</li>
+                <li>Editor roles, draft previews, revision history and scheduled publishing</li>
+                <li>CSV import and export for moving content</li>
               </ul>
               <p>The proposed price includes the site and its CMS. You won’t need a separate Backend plan for that site’s content.</p>
             </div>
             <ul class="rates" aria-label="Monthly prices for a site with CMS">
-              ${price_row(html"<span>Vampiric Site + CMS</span>", cms, "Proposed per site with a Hemocortex CMS. Collection and traffic limits are under review.")}
-              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Premium</a>", 39, "Per site with 20,000 CMS items, 40 collections and 50 GB of bandwidth. $25/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.squarespace.com/pricing\">Squarespace Core</a>", 39, "Per site with unlimited contributors and custom code. $29/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.wix.com/blog/wix-premium-plans\">Wix Core</a>", 36, "Per site with five collaborators, 4,000 CMS items and 50 GB of storage. $29/mo billed yearly.")}
+              ${price_row(html"<span>Vampiric Site + CMS</span>", cms, "Proposed per site with one Hemocortex CMS. Collection, editor and traffic limits are under review.")}
+              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Premium</a>", webflow_premium, "Per site with 20,000 CMS items, 40 collections and 50 GB of bandwidth. $25/mo billed yearly.")}
+              ${price_row(html"<a href=\"https://www.squarespace.com/pricing\">Squarespace Core</a>", squarespace_core, "Per site with unlimited contributors and custom code. $29/mo billed yearly.")}
+              ${price_row(html"<a href=\"https://www.wix.com/blog/wix-premium-plans\">Wix Core</a>", wix_core, "Per site with five collaborators, 4,000 CMS items and 50 GB of storage. $29/mo billed yearly.")}
             </ul>
             <p class="comparison-note">We chose both Core plans for larger teams. Squarespace Basic (&#36;25) already includes blogging and Wix Light (&#36;24) supports 1,500 CMS items.</p>
-            <details class="compare-details">
-              <summary>Compare editorial workflows and limits</summary>
-              <table aria-label="CMS features">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Publishing workflow</th><th scope="col">Content and team limits</th></tr></thead>
+            <details class="compare-details" open>
+              <summary>Compare Site + CMS features side by side</summary>
+              <table class="builder-features" aria-label="CMS features by plan">
+                <thead><tr><th scope="col">Feature</th><th scope="col">Site + CMS · planned</th><th scope="col">Webflow Premium</th><th scope="col">Wix Core</th><th scope="col">Squarespace Core</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Site + CMS · planned</th><td>Preview drafts in Canvas, compare revisions and publish a static snapshot.</td><td>One CMS per site. Editor and collection limits are under review.</td></tr>
-                  <tr><th scope="row">Webflow Premium</th><td>Import collections and publish with <a href="https://webflow.com/pricing">site search</a>.</td><td>Up to 20,000 items across 40 collections. <a href="https://help.webflow.com/hc/en-us/articles/33961386739347-Code-export">Code exports</a> omit CMS items.</td></tr>
-                  <tr><th scope="row">Squarespace Core</th><td>Write drafts and <a href="https://support.squarespace.com/hc/en-us/articles/206566677-Scheduling-blog-posts">schedule blog posts</a>.</td><td>Invite <a href="https://support.squarespace.com/hc/en-us/articles/206536797-Choose-the-right-Squarespace-plan">unlimited contributors</a> to the site.</td></tr>
-                  <tr><th scope="row">Wix Core</th><td>Generate <a href="https://support.wix.com/en/article/cms-about-dynamic-pages">dynamic pages</a> from one collection template.</td><td>Five collaborators and <a href="https://support.wix.com/en/article/cms-understanding-collection-storage-limits-and-quotas">4,000 CMS items</a>.</td></tr>
+                  ${builder_feature("Monthly price", "Site + CMS · $cms USD",
+                      html"Webflow Premium · $webflow_premium USD", html"Wix Core · $wix_core USD", html"Squarespace Core · $squarespace_core USD")}
+                  ${builder_feature("Collections", "Link authors, articles and topics. Capacity is under review.",
+                      html"<a href=\"https://webflow.com/pricing\">40 collections</a> and 20,000 items.",
+                      html"Up to <a href=\"https://support.wix.com/en/article/cms-understanding-collection-storage-limits-and-quotas\">4,000 CMS items</a>.",
+                      html"Organize blog posts with <a href=\"https://support.squarespace.com/hc/en-us/articles/205814438-Categories-and-tags\">categories and tags</a>.")}
+                  ${builder_feature("Page templates", "Build a list and a detail page with SEO fields for each item.",
+                      html"Design <a href=\"https://help.webflow.com/hc/en-us/articles/33961277976467-Structure-and-style-Collection-pages\">Collection pages</a> with shared layouts.",
+                      html"Create <a href=\"https://support.wix.com/en/article/cms-about-dynamic-pages\">dynamic pages</a> with <a href=\"https://support.wix.com/en/article/working-with-seo-settings-for-dynamic-pages\">SEO patterns</a>.",
+                      html"Choose a <a href=\"https://support.squarespace.com/hc/en-us/articles/10340364951181-Styling-blog-pages-on-version-7-1\">blog layout</a> and style individual posts.")}
+                  ${builder_feature("Publishing", "Preview drafts in Canvas, compare revisions and schedule approved posts.",
+                      html"Save drafts and <a href=\"https://help.webflow.com/hc/en-us/articles/33961272476563-Scheduled-publishing\">schedule new items</a>.",
+                      html"Use drafts and <a href=\"https://support.wix.com/en/article/cms-controlling-live-site-item-visibility-from-your-collection\">schedule item visibility</a>.",
+                      html"Save drafts and <a href=\"https://support.squarespace.com/hc/en-us/articles/206566677-Scheduling-blog-posts\">schedule blog posts</a>.")}
+                  ${builder_feature("Team access", "Give clients editing rights while protecting layouts and publishing controls.",
+                      html"Team roles depend on the <a href=\"https://help.webflow.com/hc/en-us/articles/33961218263059-Choose-a-Workspace-plan\">Workspace plan</a>.",
+                      html"Five collaborators with <a href=\"https://support.wix.com/en/article/roles-permissions-information-for-site-collaborators\">assigned roles</a>.",
+                      html"Invite <a href=\"https://support.squarespace.com/hc/en-us/articles/206536797-Choose-the-right-Squarespace-plan\">unlimited contributors</a>.")}
+                  ${builder_feature("Site search", "Search published pages and filter collections by topic.",
+                      html"Premium includes <a href=\"https://webflow.com/pricing\">site search</a>.",
+                      html"Add the <a href=\"https://support.wix.com/en/article/adding-and-setting-up-wix-site-search\">Wix Site Search app</a>.",
+                      html"Use the <a href=\"https://support.squarespace.com/hc/en-us/articles/206220798-Your-built-in-search-page\">built-in search page</a>.")}
+                  ${builder_feature("Content export", "Download collection CSVs and a static copy of the approved site.",
+                      html"Export <a href=\"https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code\">CMS data as CSV</a> separately from site code.",
+                      html"Export <a href=\"https://support.wix.com/en/article/cms-formerly-content-manager-exporting-content-from-your-collection\">collections as CSV</a>. Site design stays on Wix.",
+                      html"Export one blog and selected pages as <a href=\"https://support.squarespace.com/hc/en-us/articles/206566687-Export-your-site-content\">WordPress XML</a>.")}
                 </tbody>
               </table>
             </details>

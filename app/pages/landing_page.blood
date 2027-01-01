@@ -9,13 +9,13 @@ priv fn landing_page() -> html.Html {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vampiric Cloud · Sites, Blood app hosting and backends</title>
-  <meta name="description" content="Explore plans for visual site design, Blood app hosting and a managed backend powered by Hemocortex. Try a sample release and edit fictional data in your browser.">
+  <title>Vampiric Cloud · Sites, hosting, backends and storage</title>
+  <meta name="description" content="Compare proposed prices and features for Vampiric Canvas, Blood app hosting, Hemocortex backends and file storage. Try two demos in your browser.">
   <meta name="theme-color" content="#0d0b21">
   <link rel="canonical" href="https://vampiric.cloud/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Vampiric Cloud · Sites, Blood app hosting and backends">
-  <meta property="og:description" content="Preview plans for Vampiric Canvas, hosting for Blood apps and a backend for any frontend. Try two browser demos while Cloud is in development.">
+  <meta property="og:title" content="Vampiric Cloud · Sites, hosting, backends and storage">
+  <meta property="og:description" content="Preview plans for Vampiric Canvas, Blood app hosting, Hemocortex backends and storage. Compare pricing and try two demos while Cloud is in development.">
   <meta property="og:url" content="https://vampiric.cloud/">
   <meta property="og:image" content="https://vampiric.cloud/assets/project.png">
   <meta property="og:image:alt" content="Vampiric Cloud beside a floating castle with waterfalls cascading into the clouds">
@@ -40,7 +40,7 @@ priv fn landing_page() -> html.Html {
       </a>
       <nav aria-label="Main">
         <a href="#features">Products</a>
-        <a href="#database">Backend</a>
+        <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
         <a href="https://vampiric.dev/docs/" aria-label="Vampiric docs">Docs <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       </nav>
@@ -54,7 +54,7 @@ priv fn landing_page() -> html.Html {
       <div class="wrap intro">
         <div class="status"><span></span>Coming soon</div>
         <h1 id="title">Host Blood apps.<br>Power <em>any frontend.</em></h1>
-        <p>We’re building tools to design sites, host Blood apps and connect any frontend to a managed Hemocortex database.</p>
+        <p>We’re building tools to design sites, host Blood apps and connect any frontend to a Hemocortex database and private file storage.</p>
         <div class="actions">
           <a class="button primary" href="#demo">Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#database">Backend demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -95,6 +95,11 @@ priv fn landing_page() -> html.Html {
           <span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span>
           <h2>Vampiric Backend</h2>
           <p>Share sign-in, data and private files across web, mobile and desktop apps with Hemocortex.</p>
+        </article>
+        <article>
+          @icon(blood-store)
+          <h2>Vampiric Storage</h2>
+          <p>Keep files in private buckets and share them through expiring links, wherever your app runs.</p>
         </article>
       </div>
     </section>
@@ -189,6 +194,8 @@ priv fn landing_page() -> html.Html {
       </form>
     </section>
 
+    ${pricing()}
+
     <section id="faq" class="wrap section faq" aria-labelledby="faq-title">
       <div><div class="kicker">@icon(night-cloud) Vampiric Cloud</div><h2 id="faq-title">Questions?</h2></div>
       <div class="questions">
@@ -210,8 +217,11 @@ priv fn landing_page() -> html.Html {
         <details><summary>Which Blood apps will Hosting support?</summary>
           <p>We’re starting with static sites and web servers that can restart without local data. We’re working on automatic setup for Blood Web and Vampiric Web, plus explicit settings for other Blood frameworks. Apps that keep data on disk need a plan for persistent storage.</p>
         </details>
-        <details><summary>Where will apps run and how much will hosting cost?</summary>
-          <p>AWS is one hosting option we’re evaluating. Pricing and usage limits are still under review. Both demos run locally in your browser and are free to try without an account.</p>
+        <details><summary>Can I use Storage on its own?</summary>
+          <p>Yes, that’s the plan. You’ll be able to use the file API from an app hosted elsewhere. Storage won’t require a Site, Hosting or Backend subscription.</p>
+        </details>
+        <details><summary>Are these prices final?</summary>
+          <p>Pricing and usage limits are still under review. You can <a href="#pricing">compare the proposed plans</a> before launch. Both demos run locally in your browser and are free to try without an account.</p>
         </details>
         <details><summary>Do I need Cloud to use Vampiric?</summary>
           <p>No. You can build locally and self-host a <a href="https://github.com/VampiricHQ/web">Vampiric Web</a> app without installing Vamp CLI on the host.</p>

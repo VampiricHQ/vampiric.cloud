@@ -1,0 +1,194 @@
+namespace cloud_site
+
+// Each bar uses the same 0–50 USD scale. The visible text carries the
+// price and billing unit even with styles or decorative graphics disabled.
+priv fn price_row(label: html.Html, price: u64, terms: str) -> html.Html {
+    html"""
+      <li>
+        <div class="rate">$label <strong>&#36;$price</strong></div>
+        <svg aria-hidden="true" viewBox="0 0 50 1" preserveAspectRatio="none"><rect width="$price" height="1"/></svg>
+        <p>$terms</p>
+      </li>
+    """
+}
+
+priv fn pricing() -> html.Html {
+    let site = 19u64
+    let cms = 39u64
+    let backend = 25u64
+    let storage = 10u64
+    let hosting = 39u64
+    html"""
+    <section id="pricing" class="wrap section pricing" aria-labelledby="pricing-title">
+      <div class="kicker">@icon(night-cloud) Pricing preview</div>
+      <h2 id="pricing-title">Compare plans.</h2>
+      <p class="lead" id="price-note">Pick a plan to compare monthly prices in USD. Our prices and features are proposals and may change before launch.</p>
+      <fieldset class="plans" aria-describedby="price-note">
+        <legend class="sr">Choose a proposed Vampiric Cloud plan</legend>
+        <input class="sr" type="radio" name="plan" id="plan-site" checked>
+        <label for="plan-site">Site <span>&#36;$site<small>/mo</small></span></label>
+        <input class="sr" type="radio" name="plan" id="plan-cms">
+        <label for="plan-cms">Site + CMS <span>&#36;$cms<small>/mo</small></span></label>
+        <input class="sr" type="radio" name="plan" id="plan-backend">
+        <label for="plan-backend">Backend <span>&#36;$backend<small>/mo</small></span></label>
+        <input class="sr" type="radio" name="plan" id="plan-storage">
+        <label for="plan-storage">Storage <span>&#36;$storage<small>/mo</small></span></label>
+        <input class="sr" type="radio" name="plan" id="plan-hosting">
+        <label for="plan-hosting">Hosting <span>&#36;$hosting<small>/mo</small></span></label>
+
+        <div class="comparisons" aria-live="polite">
+          <article class="compare-site">
+            <div class="offer">
+              <h3>Vampiric Site</h3>
+              <p>Design a site in Canvas, preview it at different screen sizes and publish a static copy.</p>
+              <ul>
+                <li>One custom domain and 10 GiB of monthly delivery</li>
+                <li>Downloadable HTML, CSS and assets</li>
+                <li>Review changes and restore a previous release</li>
+              </ul>
+              <p>Publishing articles with a team? Choose <strong>Site + CMS</strong>.</p>
+            </div>
+            <ul class="rates" aria-label="Monthly prices for a static site">
+              ${price_row(html"<span>Vampiric Site</span>", site, "Proposed per site, including the Canvas visual builder.")}
+              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Basic</a>", 25, "Per site with a visual builder, 300 static pages and 10 GB of bandwidth. $15/mo billed yearly.")}
+              ${price_row(html"<a href=\"https://vercel.com/docs/plans/pro-plan\">Vercel Pro</a>", 20, "Per team with one deploying seat and $20 in usage credit.")}
+              ${price_row(html"<a href=\"https://docs.railway.com/websites\">Railway Static Websites</a>", 0, "Static hosting with one custom domain on the free plan.")}
+            </ul>
+            <details class="compare-details">
+              <summary>Compare publishing and export</summary>
+              <table aria-label="Static site features">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Creating the site</th><th scope="col">Taking it elsewhere</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Site · planned</th><td>Design responsive pages in Canvas.</td><td>Download the approved static release with your plan.</td></tr>
+                  <tr><th scope="row">Webflow Basic</th><td>Use the visual builder and built-in forms.</td><td><a href="https://help.webflow.com/hc/en-us/articles/33961386739347-Code-export">Code export</a> requires a paid Workspace. Hosted forms need a new handler.</td></tr>
+                  <tr><th scope="row">Vercel Pro</th><td>Deploy a project from your codebase.</td><td>Rebuild your static files from source. Replace any platform services you use.</td></tr>
+                  <tr><th scope="row">Railway Static</th><td>Publish a static build directory.</td><td>Use that directory with another static host.</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </article>
+
+          <article class="compare-cms">
+            <div class="offer">
+              <h3>Site + Cloud CMS</h3>
+              <p>Give writers a place to edit stories and see drafts in the actual page layout before publication.</p>
+              <ul>
+                <li>Canvas and one connected CMS in a single plan</li>
+                <li>Reusable collections and article templates</li>
+                <li>Review drafts and compare revisions</li>
+              </ul>
+              <p>The proposed price includes the site and its CMS. You won’t need a separate Backend plan for that site’s content.</p>
+            </div>
+            <ul class="rates" aria-label="Monthly prices for a site with CMS">
+              ${price_row(html"<span>Vampiric Site + CMS</span>", cms, "Proposed per site with a Hemocortex CMS. Collection and traffic limits are under review.")}
+              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Premium</a>", 39, "Per site with 20,000 CMS items, 40 collections and 50 GB of bandwidth. $25/mo billed yearly.")}
+            </ul>
+            <details class="compare-details">
+              <summary>Compare CMS publishing and export</summary>
+              <table aria-label="CMS features">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Content workflow</th><th scope="col">Static export</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Site + CMS · planned</th><td>Preview drafts in Canvas and publish to the connected site.</td><td>Keep a snapshot of published pages. Rebuild to include newer stories.</td></tr>
+                  <tr><th scope="row">Webflow Premium</th><td>Publish CMS Collections with <a href="https://webflow.com/pricing">site search and form uploads</a>.</td><td>A paid Workspace enables <a href="https://help.webflow.com/hc/en-us/articles/33961386739347-Code-export">code export</a>. CMS items are excluded from the exported code.</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </article>
+
+          <article class="compare-backend">
+            <div class="offer">
+              <h3>Vampiric Backend</h3>
+              <p>Connect a website and a mobile app to the same Hemocortex database, even if you host them elsewhere.</p>
+              <ul>
+                <li>Manage tables in Hemocortex Studio</li>
+                <li>Share sign-in and control access by project</li>
+                <li>Use a REST API from any frontend</li>
+              </ul>
+              <a class="learn" href="#database">Try the Backend demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+            <ul class="rates" aria-label="Monthly prices for a backend">
+              ${price_row(html"<span>Vampiric Backend</span>", backend, "Proposed per project with one Hemocortex environment and a 1 GiB database journal.")}
+              ${price_row(html"<a href=\"https://supabase.com/pricing\">Supabase Pro</a>", 25, "Per organization with the first project included, 8 GB of database disk and 100 GB of file storage.")}
+              ${price_row(html"<a href=\"https://elements.heroku.com/addons/heroku-postgresql\">Heroku Postgres Essential 0</a>", 5, "Database add-on with 1 GB of storage. Your app supplies the API and user sign-in.")}
+            </ul>
+            <details class="compare-details">
+              <summary>Compare database access and APIs</summary>
+              <table aria-label="Backend features">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Data access</th><th scope="col">Project scope</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Backend · planned</th><td>Hemocortex Studio, REST API and app sign-in.</td><td>Several apps can share a single backend. Standalone buckets use Storage.</td></tr>
+                  <tr><th scope="row">Supabase Pro</th><td>Postgres, <a href="https://supabase.com/docs/guides/api">generated REST API</a> and Auth.</td><td>Includes the first project. <a href="https://supabase.com/docs/guides/platform/billing-faq">Additional projects</a> start around $10/mo.</td></tr>
+                  <tr><th scope="row">Heroku Essential 0</th><td>Connect your server to Postgres.</td><td><a href="https://devcenter.heroku.com/articles/heroku-postgres-plans">20 database connections</a>. Price covers the database alone.</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </article>
+
+          <article class="compare-storage">
+            <div class="offer">
+              <h3>Vampiric Storage</h3>
+              <p>Give an app a private place for uploads without moving its backend or buying app hosting.</p>
+              <ul>
+                <li>Private buckets and a file API</li>
+                <li>Expiring links for sharing downloads</li>
+                <li>Restore a file version or export your data</li>
+              </ul>
+              <p>Compare the total bill for your usage. Existing team plans may already cover your files.</p>
+            </div>
+            <ul class="rates" aria-label="Monthly plans that include or offer file storage">
+              ${price_row(html"<span>Vampiric Storage</span>", storage, "Proposed per project with 50 GiB stored and 50 GiB of outbound transfer.")}
+              ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Hobby</a>", 5, "Monthly plan minimum, including $5 of usage. Buckets cost $0.015/GB-month with free bucket egress.")}
+              ${price_row(html"<a href=\"https://vercel.com/docs/vercel-blob/usage-and-pricing\">Vercel Blob on Pro</a>", 20, "Pro team fee with usage credit. Blob storage starts at $0.023/GB-month. Operations and delivery are metered.")}
+              ${price_row(html"<a href=\"https://supabase.com/pricing\">Supabase Pro</a>", 25, "Organization plan including 100 GB of file storage alongside the database.")}
+            </ul>
+            <details class="compare-details">
+              <summary>Compare private files and delivery</summary>
+              <table aria-label="File storage features">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Private access</th><th scope="col">Download costs</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Storage · planned</th><td>Project permissions and expiring links.</td><td>50 GiB per month included. Further usage limits are under review.</td></tr>
+                  <tr><th scope="row">Railway Hobby</th><td><a href="https://docs.railway.com/storage-buckets">Private S3-compatible buckets</a> with signed links.</td><td>Direct bucket downloads are free. Proxying through an app can incur network charges.</td></tr>
+                  <tr><th scope="row">Vercel Blob on Pro</th><td>Your application authorizes <a href="https://vercel.com/docs/vercel-blob/private-storage">private reads</a>.</td><td>Charges depend on requests, caching and the delivery path.</td></tr>
+                  <tr><th scope="row">Supabase Pro</th><td>Access policies and <a href="https://supabase.com/docs/guides/storage/serving/downloads">signed links</a>.</td><td>250 GB of egress and 250 GB of cached egress across the plan.</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </article>
+
+          <article class="compare-hosting">
+            <div class="offer">
+              <h3>Vampiric Hosting</h3>
+              <p>Deploy a Blood Web or Vampiric Web app from Git and manage the release from your dashboard or Vamp CLI.</p>
+              <ul>
+                <li>One always-on, isolated app host with 1 GiB of RAM shared with the OS</li>
+                <li>100 build minutes and 10 GiB of monthly delivery</li>
+                <li>Health checks, logs, restarts and rollback</li>
+              </ul>
+              <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+            <ul class="rates" aria-label="Monthly app hosting prices and minimums">
+              ${price_row(html"<span>Vampiric Hosting</span>", hosting, "Proposed per app with build checks and a custom domain.")}
+              ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Basic</a>", 7, "One always-on dyno with 0.5 GB of RAM.")}
+              ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Standard-2X</a>", 50, "One 1 GB dyno with scaling and metrics.")}
+              ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Pro</a>", 20, "Minimum with $20 of usage included. Compute and network usage can raise the bill. Hobby starts at $5.")}
+              ${price_row(html"<a href=\"https://vercel.com/docs/plans/pro-plan\">Vercel Pro</a>", 20, "Per team with $20 of usage credit. HTTP functions scale with requests.")}
+            </ul>
+            <details class="compare-details">
+              <summary>Compare runtimes and billing</summary>
+              <table aria-label="App hosting features">
+                <thead><tr><th scope="col">Plan</th><th scope="col">How the app runs</th><th scope="col">What you pay for</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Hosting · planned</th><td>One isolated Blood app with Git releases and rollback.</td><td>One monthly app price within the proposed allowances.</td></tr>
+                  <tr><th scope="row">Heroku Basic / Standard-2X</th><td>Always-on dynos. Standard adds horizontal scaling and app metrics.</td><td>Each dyno has its own rate. Running more instances increases the cost.</td></tr>
+                  <tr><th scope="row">Railway Pro</th><td>Run a container continuously or let it sleep when idle.</td><td><a href="https://docs.railway.com/pricing">Usage charges</a> include CPU time, RAM and outbound traffic, subject to the plan minimum.</td></tr>
+                  <tr><th scope="row">Vercel Pro</th><td><a href="https://vercel.com/kb/guide/vercel-functions-containers-daemons">HTTP functions</a> run on demand. Daemons run background jobs.</td><td>Team fee plus additional deploying seats and usage beyond included credits.</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </article>
+        </div>
+      </fieldset>
+      <p class="sources">Competitor prices checked January 1, 2027. Follow each plan link for current terms. Billing units, features and usage charges vary.</p>
+    </section>
+    """
+}

@@ -82,8 +82,8 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .playback .play,.playback input:checked ~ .pause,.playback:has(:checked) + .scene video { display: none }
 .playback input:checked ~ .play { display: block }
 .features { border-block: 1px solid var(--hairline); background: #141121 }
-.columns { display: grid; grid-template-columns: repeat(3,1fr); padding-block: 54px 58px }
-.columns article { padding-inline: clamp(25px,3.4vw,58px); border-left: 1px solid var(--hairline) }
+.columns { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-block: 54px 58px }
+.columns article { padding-inline: clamp(18px,2vw,32px); border-left: 1px solid var(--hairline) }
 .columns article:first-child { border: 0; padding-left: 0 }
 .columns article:last-child { padding-right: 0 }
 .columns .glyph { width: 36px; height: 36px; display: block }
@@ -185,6 +185,65 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 #mobile:checked ~ .feed .masthead { flex-direction: column; gap: 0; padding: 14px 16px }
 #mobile:checked ~ .feed th:first-child { width: 16% }
 #mobile:checked ~ .feed input { height: 44px; padding-left: 8px }
+
+/* Compare one product at a time. The plan choices are a native radio group. */
+.pricing .lead { max-width: 80ch; text-wrap: pretty }
+.plans { min-width: 0; padding: 0; border: 0; margin-top: 34px; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px }
+.plans label {
+  display: flex; flex-direction: column; gap: 6px; position: relative;
+  padding: 18px clamp(15px,1.6vw,24px); border: 1px solid #413858; border-radius: 12px;
+  background: #19162a; color: var(--muted); font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.plans label::after {
+  content: ""; position: absolute; right: 16px; top: 23px; width: 10px; height: 10px;
+  border: 1px solid #9285b4; border-radius: 50%;
+}
+.plans label:hover { border-color: var(--vw-lilac); color: var(--vw-paper) }
+.plans :checked + label { border-color: var(--rose); color: var(--rose); background: linear-gradient(125deg,#341e39,#211933) }
+.plans :checked + label::after { background: var(--rose); border-color: var(--rose); box-shadow: inset 0 0 0 2px #2b1a38 }
+.plans label span { color: var(--vw-paper); font-size: clamp(25px,2.5vw,36px); line-height: 1.25; letter-spacing: -.055em }
+.plans small { color: var(--muted); font-weight: 400; font-size: 14px; letter-spacing: normal; margin-left: 4px }
+.comparisons { grid-column: 1 / -1; min-width: 0 }
+.comparisons article {
+  display: none; grid-template-columns: 39% minmax(0,1fr); gap: 26px 6%;
+  margin-top: 14px; padding: clamp(24px,3vw,44px); border-radius: 14px;
+  border: 1px solid #413858; background: linear-gradient(115deg,#1e192f,#161326 65%);
+}
+#plan-site:checked ~ .comparisons .compare-site,
+#plan-cms:checked ~ .comparisons .compare-cms,
+#plan-backend:checked ~ .comparisons .compare-backend,
+#plan-storage:checked ~ .comparisons .compare-storage,
+#plan-hosting:checked ~ .comparisons .compare-hosting { display: grid }
+.offer h3 { font-size: clamp(24px,2.2vw,32px); margin-bottom: 14px }
+.offer { font-size: 16px }
+.offer p,.rates p,.sources { color: var(--muted); text-wrap: pretty }
+.offer ul,.rates { list-style: none; margin: 0; padding: 0 }
+.offer ul { margin-top: 22px }
+.offer li { padding-left: 24px; position: relative; margin-top: 12px }
+.offer li::before { content: "✓"; position: absolute; left: 0; color: var(--vw-cyan) }
+.offer ul + p { margin-top: 24px; font-size: 14px }
+.offer strong { white-space: nowrap }
+.rates li + li { margin-top: 20px }
+.rate { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-weight: 700 }
+.rate a { text-decoration: underline; text-decoration-color: #a59bbb85; text-underline-offset: 4px }
+.rate a::after { content: " ↗"; color: var(--vw-lilac); font-size: 14px }
+.rate strong { font-size: 19px; font-variant-numeric: tabular-nums }
+.rates svg { display: block; height: 7px; width: 100%; margin-block: 6px 8px; border-radius: 3px; background: #322b47; fill: var(--vw-lilac) }
+.rates li:first-child { color: var(--rose) }
+.rates li:first-child svg { fill: var(--rose) }
+.rates p,.sources { font-size: 14px; line-height: 1.55 }
+.sources { margin-top: 18px }
+.compare-details { grid-column: 1/-1; min-width: 0 }
+.compare-details:last-of-type { border-bottom: 0 }
+.compare-details summary { font-size: 16px; padding: 18px 0 0; color: var(--vw-lilac) }
+.compare-details summary:hover { color: var(--rose) }
+.compare-details table { margin-top: 20px; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; text-align: left }
+.compare-details :is(th,td) { vertical-align: top; padding: 14px 20px 14px 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere }
+.compare-details th:first-child { width: 24% }
+.compare-details td { color: var(--muted) }
+.compare-details tbody tr:first-child th { color: var(--rose) }
+.compare-details a { color: var(--vw-cyan); text-decoration: underline; text-underline-offset: 3px }
+.compare-details a:hover { color: var(--rose) }
 details { border-block-start: 1px solid var(--hairline) }
 details:last-of-type { border-bottom: 1px solid var(--hairline) }
 summary { cursor: pointer; justify-content: space-between; gap: 15px; padding: 24px 0; line-height: 1.35; list-style: none; font-size: 19px; font-weight: 700 }
@@ -199,6 +258,12 @@ footer { border-top: 1px solid var(--hairline) }
 .foot .division { color: var(--muted); font-size: 14px; text-align: center }
 .foot :where(.division) a { display: inline; white-space: normal; color: var(--vw-lilac); font-size: inherit }
 
+@media (min-width: 901px) and (max-width: 1150px) {
+  .columns { grid-template-columns: 1fr 1fr; row-gap: 36px }
+  .columns article:nth-child(odd) { padding-left: 0; border: 0 }
+  .plans label { font-size: 14px; padding: 15px 12px }
+  .plans label::after { right: 10px; top: 20px }
+}
 @media (max-width: 1000px) {
   .bar { gap: 26px }
   nav { gap: 22px }
@@ -230,6 +295,12 @@ footer { border-top: 1px solid var(--hairline) }
   .columns h2 { margin: 0 0 9px; font-size: 23px }
   .columns p { margin: 0; grid-column: 2; max-width: 55ch }
   .columns .glyph { grid-row: 1/3 }
+  .plans { gap: 8px }
+  .plans label { padding: 14px 10px; font-size: 14px }
+  .plans label::after { display: none }
+  .plans :checked + label { box-shadow: inset 0 -3px var(--rose) }
+  .comparisons article { grid-template-columns: minmax(0,1fr); gap: 30px }
+  .rates { padding-top: 22px; border-top: 1px solid var(--hairline) }
   .walkthrough,.database,.faq { grid-template-columns: 100%; gap: 22px }
   .walkthrough label { padding: 16px 6px; border-top: 0; border-bottom: 1px solid var(--hairline) }
   .walkthrough { row-gap: 0 }
@@ -258,6 +329,17 @@ footer { border-top: 1px solid var(--hairline) }
   .columns article,.columns article:first-child { column-gap: 14px; grid-template-columns: 34px auto }
   .columns .glyph { width: 30px; height: 30px }
   .columns h2 { font-size: 20px }
+  .plans { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 22px }
+  .plans label { padding: 12px 14px; gap: 3px }
+  .plans label:last-of-type { grid-column: 1/-1; flex-direction: row; align-items: center; justify-content: space-between }
+  .comparisons article { padding: 22px 17px; margin-top: 6px }
+  .offer,.rate { font-size: 15px }
+  .rate strong { font-size: 17px }
+  .compare-details table { font-size: 14px }
+  .compare-details thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  .compare-details tbody tr { display: block; padding: 14px 0; border-top: 1px solid var(--hairline) }
+  .compare-details tbody :is(th:first-child,td) { display: block; width: auto; padding: 0; border: 0 }
+  .compare-details tbody td { margin-top: 6px }
   .result { padding: 22px 18px }
   .console-head,.console-foot { padding-inline: 18px }
   .walkthrough { margin-top: 15px }
@@ -302,4 +384,5 @@ footer { border-top: 1px solid var(--hairline) }
 }
 @media (forced-colors: active) {
   h1 em { -webkit-text-fill-color: currentColor }
+  .plans :checked + label { border: 3px solid Highlight }
 }

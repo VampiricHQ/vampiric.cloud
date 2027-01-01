@@ -8,11 +8,14 @@ The public marketing site for Vampiric Cloud. [Vampiric Web](https://vampiric.de
 
 ## Products in the preview
 
-Vampiric Cloud is in development. The site introduces three planned products.
+Vampiric Cloud is in development. The site introduces four planned products.
 
 - **Vampiric Site** will use Vampiric Canvas, the proprietary visual builder exclusive to Cloud. The FAQ explains how a static export differs from a site connected to the CMS.
 - **Vampiric Hosting** will support Blood apps. The release walkthrough simulates a static site update and rollback.
 - **Vampiric Backend** will provide a managed backend powered by Hemocortex. The table demo shows fictional posts shared by two app previews.
+- **Vampiric Storage** will provide private buckets, API access, expiring links and file exports for applications hosted anywhere.
+
+The [pricing preview](app/pages/pricing.blood) compares four proposed subscriptions and a Site + CMS bundle with published competitor offers. No plan is on sale. Verify linked sources, billing units, included usage and yearly equivalents when changing a comparison. Update the review date after checking the sources. All chart bars share a $0–50 monthly scale. Keep price labels and the chart scale in sync if a price exceeds that range.
 
 You can already try **Hemocortex Studio**, the open-source database GUI. In a Vampiric project, run `vamp db studio` for local tables or `vamp db studio --backend` for a separate database with a data API. Neither browser demo connects to your database.
 
@@ -49,6 +52,7 @@ rsvg-convert -w 256 -h 256 brand/logo/mark.svg | magick png:- -define icon:auto-
 
 - [Routes](config/routes.blood) and [the static entry point](config/static.blood) select the public page. [The exporter](main.blood) writes an explicit list of assets and combines [brand tokens](brand/tokens.css) with [the stylesheet](app/assets/home.css).
 - [The typed template](app/pages/landing_page.blood) contains the page and both demos. [The home page](app/pages/home.blood) inserts the local icons and their notices. Try the hosting rollback, change a post from draft to published, compare web and mobile, then reset the sample data.
+- Follow Pricing in the main navigation. Tab to the selected plan, use arrow keys to compare all five offers, and check the visible features and source links at phone and desktop widths. The radio controls and charts work without JavaScript.
 - [Skyfall](public/scene/) includes 12-second desktop and portrait loops and matching stills. The [Omarchy theme](https://github.com/VampiricHQ/omarchy/tree/main/backgrounds) has the 4K originals. Check the pause button, reduced motion and keyboard navigation at both sizes. Preserve the Voxel North credit.
 - Review changes to the framework source with `vamp web update --dry-run`. Keep [the module digests](vamp-web.lock.json), [Web license](framework/vamp_web/LICENSE), [Vampiric license](brand/LICENSE-vampiric.txt) and [icon notices](brand/icons/NOTICES.txt) with their sources.
 

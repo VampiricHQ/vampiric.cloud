@@ -25,29 +25,29 @@ test "the launch page uses the Cloud identity and local assets" {
         assert !page.contains("@icon(") && !page.contains("@notices")
         assert !page.contains("<script") && !page.contains("src=\"https:")
         assert page.contains("Coming soon")
-        for section in ["features", "demo", "database", "faq"] {
+        for section in ["features", "demo", "database", "pricing", "faq"] {
             assert page.contains("href=\"#$section\"")
             assert page.contains("id=\"$section\"")
         }
     }
 }
 
-test "the page and sharing card present all three Cloud products as a preview" {
+test "the page and sharing card present all four Cloud products as a preview" {
     provide { std.sys.SystemFs } {
         let page = home()?
-        for product in ["Vampiric Site", "Vampiric Hosting", "Vampiric Backend"] {
+        for product in ["Vampiric Site", "Vampiric Hosting", "Vampiric Backend", "Vampiric Storage"] {
             assert page.contains("<h2>$product</h2>")
         }
         assert page.contains("Blood Web and Vampiric Web") && page.contains("other Blood frameworks")
         assert page.contains("build and start settings") && page.contains("self-host")
         assert page.contains("Cloud is in development") && page.contains("Pricing and usage limits are still under review")
-        assert page.contains("AWS is one hosting option we’re evaluating") && page.contains("Both demos run locally")
+        assert page.contains("Storage won’t require") && page.contains("Both demos run locally")
         assert page.contains(r#"property="og:description" content="Preview"#)
         for promise in ["zero configuration", "our AWS account", "Automatic deploys are paused", "separate monthly plans"] {
             assert !page.contains(promise)
         }
         assert page.contains("Hosting demo") && page.contains("Read the Vampiric docs")
-        assert !page.contains("Vampiric Cloud Connect") && !page.contains("DigitalOcean")
+        assert !page.contains("Vampiric Cloud Connect") && !page.contains("DigitalOcean") && !page.contains("AWS")
     }
 }
 
@@ -68,7 +68,7 @@ test "the preview distinguishes the local database GUI from the Cloud site build
     provide { std.sys.SystemFs } {
         let page = home()?
         let demo = page.split_once("id=\"database\"") ?? fail std.Malformed { at: 0 }
-        let sections = demo.after.split_once("id=\"faq\"") ?? fail std.Malformed { at: 0 }
+        let sections = demo.after.split_once("id=\"pricing\"") ?? fail std.Malformed { at: 0 }
         assert sections.before.contains("Hemocortex Studio") && sections.before.contains("open-source database GUI")
         assert sections.before.contains("<code>vamp db studio</code>") && !sections.before.contains("Vampiric Canvas")
         assert sections.before.contains("<code>vamp db studio --backend</code>")
@@ -77,6 +77,53 @@ test "the preview distinguishes the local database GUI from the Cloud site build
         assert sections.after.contains("exclusively for Vampiric Cloud sites")
         assert sections.after.contains("Cloud CMS") && sections.after.contains("static export")
         assert sections.after.contains("forms need a connected backend")
+    }
+}
+
+test "each proposed plan has a keyboard choice, matching price bar and linked comparison" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let css = std.sys.Fs.read_text("app/assets/home.css")?
+        assert page.contains("monthly prices in USD") && page.contains("features are proposals")
+        assert page.contains("Competitor prices checked") && page.contains("billed yearly")
+        assert page.split("name=\"plan\"").len() == 6
+        assert page.contains("id=\"plan-site\" checked")
+        for (id, price, provider) in [
+            ("site", "19", "Webflow Basic"), ("cms", "39", "Webflow Premium"),
+            ("backend", "25", "Supabase Pro"), ("storage", "10", "Vercel Blob"),
+            ("hosting", "39", "Heroku Basic"),
+        ] {
+            let label = page.split_once("for=\"plan-$id\"") ?? fail std.Malformed { at: 0 }
+            assert label.after.split("</label>")[0].contains("&#36;$price<small>/mo")
+            assert page.contains("id=\"plan-$id\"") && css.contains("#plan-$id:checked ~ .comparisons .compare-$id")
+            let panel = page.split_once("class=\"compare-$id\"") ?? fail std.Malformed { at: 0 }
+            let offer = panel.after.split("</article>")[0]
+            assert offer.contains(provider) && offer.contains("href=\"https://")
+            assert offer.contains("class=\"offer\"") && offer.contains("<h3>")
+            assert offer.contains("<details class=\"compare-details\">") && offer.contains("<th scope=\"row\">")
+            assert offer.contains("· planned</th>") && offer.contains("<th scope=\"col\">Plan</th>")
+            let first = offer.split_once("class=\"rates\"") ?? fail std.Malformed { at: 0 }
+            let rate = first.after.split("</li>")[0]
+            assert rate.contains("<strong>&#36;$price</strong>") && rate.contains("<rect width=\"$price\"")
+        }
+        for source in ["railway.com/pricing", "www.heroku.com/pricing/", "vercel.com/docs/plans/pro-plan", "supabase.com/pricing", "webflow.com/blog/"] {
+            assert page.contains("href=\"https://$source")
+        }
+    }
+}
+
+test "plan comparisons distinguish monthly offers, credits and provider billing units" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("billed yearly") && page.contains("paid Workspace")
+        assert page.contains("Proposed per project") && page.contains("Per organization")
+        assert page.contains("Per team") && page.contains("of usage credit")
+        assert page.contains("Monthly plan minimum") && page.contains("of outbound transfer")
+        assert page.contains("Proposed per app") && page.contains("RAM shared with the OS")
+        assert page.contains("price includes the site and its CMS")
+        for private_detail in ["referral commission", "operating surplus", "Droplet", "vampiric.cloud/actions", "VampiricHQ/cloud/"] {
+            assert !page.contains(private_detail)
+        }
     }
 }
 

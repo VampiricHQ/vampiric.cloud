@@ -17,6 +17,8 @@ Vampiric Cloud is in development. The site introduces four planned products.
 
 The [pricing preview](app/pages/pricing.blood) compares four proposed subscriptions and a Site + CMS bundle with published competitor offers. No plan is on sale. Verify linked sources, billing units, included usage and yearly equivalents when changing a comparison. Update the review date after checking the sources. All chart bars share a $0–50 monthly scale. Keep price labels and the chart scale in sync if a price exceeds that range.
 
+The planned freelancer program covers Site and Site + CMS subscriptions only. Backend, Hosting and Storage never qualify, including when billed alongside a site. Keep proposed payout rates private.
+
 You can already try **Hemocortex Studio**, the open-source database GUI. In a Vampiric project, run `vamp db studio` for local tables or `vamp db studio --backend` for a separate database with a data API. Neither browser demo connects to your database.
 
 ## Build locally

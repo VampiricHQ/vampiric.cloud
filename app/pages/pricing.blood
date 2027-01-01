@@ -188,6 +188,7 @@ priv fn pricing() -> html.Html {
           </article>
         </div>
       </fieldset>
+      <p class="sources"><strong>Freelancer referrals</strong> · We plan to offer recurring rewards only on Site and Site + CMS subscriptions. Backend, Hosting and Storage won’t earn rewards, even on the same invoice.</p>
       <p class="sources">Competitor prices checked January 1, 2027. Follow each plan link for current terms. Billing units, features and usage charges vary.</p>
     </section>
     """

@@ -127,6 +127,16 @@ test "plan comparisons distinguish monthly offers, credits and provider billing 
     }
 }
 
+test "planned freelancer referrals cover only the two site subscriptions" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let pricing = page.split_once("id=\"pricing\"") ?? fail std.Malformed { at: 0 }
+        let terms = pricing.after.split("</section>")[0]
+        assert terms.contains("recurring rewards only on Site and Site + CMS subscriptions")
+        assert terms.contains("Backend, Hosting and Storage won’t earn rewards, even on the same invoice")
+    }
+}
+
 test "the Hemocortex editor is a local demonstration with resettable rows" {
     provide { std.sys.SystemFs } {
         let page = home()?

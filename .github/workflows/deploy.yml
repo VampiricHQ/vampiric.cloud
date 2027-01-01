@@ -88,6 +88,19 @@ jobs:
         if: steps.configuration.outputs.ready == 'true'
         run: |
           for host in vampiric.cloud www.vampiric.cloud; do
-            curl -fsSL --retry 4 --max-time 30 "https://$host/" -o "$RUNNER_TEMP/home.html"
-            cmp dist/index.html "$RUNNER_TEMP/home.html"
+            # An edge can still return the previous HTML with a 200 during rollout.
+            verified=false
+            for delay in 0 5 10 15 20 30 40; do
+              sleep "$delay"
+              if curl -fsS --max-time 30 "https://$host/" -o "$RUNNER_TEMP/home.html" &&
+                 cmp -s dist/index.html "$RUNNER_TEMP/home.html"; then
+                verified=true
+                break
+              fi
+              echo "Waiting for $host to serve the published homepage"
+            done
+            if [ "$verified" != true ]; then
+              echo "::error::$host did not serve the published homepage"
+              exit 1
+            fi
           done

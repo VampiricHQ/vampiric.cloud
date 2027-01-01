@@ -214,7 +214,8 @@ priv fn landing_page() -> html.Html {
           <p>App hosting and Hemocortex will have separate monthly plans. You’ll be able to use either service on its own or combine them. Pricing and usage limits are still under review.</p>
         </details>
         <details><summary>Do I need Cloud to use Vampiric?</summary>
-          <p>No. The <a href="https://github.com/VampiricHQ/web">open-source framework</a> works independently of Vampiric Cloud. You can build locally and self-host on any compatible server.</p>
+          <p>No. You can build locally and self-host a <a href="https://github.com/VampiricHQ/web">Vampiric Web</a> app without installing Vamp CLI on the host.</p>
+          <p>Try <code>vamp new journal --yes</code> with Vamp CLI 0.0.19. The starter blog loads a small script for the archive button. Its home page and articles use plain HTML and CSS. Follow the <a href="https://vampiric.dev/docs/static/">static site guide</a> to publish the contents of <code>dist/</code>.</p>
         </details>
       </div>
     </section>

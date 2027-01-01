@@ -56,7 +56,12 @@ test "the page and sharing card present all four Cloud products as a preview" {
             assert !page.contains(promise)
         }
         assert page.contains("Hosting demo") && page.contains("Read the Vampiric docs")
-        assert !page.contains("Vampiric Cloud Connect") && !page.contains("DigitalOcean") && !page.contains("AWS")
+        assert !page.contains("Vampiric Cloud Connect")
+        let hosting = page.split_once("class=\"compare-hosting\"") ?? fail std.Malformed { at: 0 }
+        let rest = hosting.after.split_once("</article>") ?? fail std.Malformed { at: 0 }
+        for provider in ["DigitalOcean", "AWS"] {
+            assert !hosting.before.contains(provider) && !rest.after.contains(provider)
+        }
     }
 }
 
@@ -115,7 +120,7 @@ test "each proposed plan has a keyboard choice, matching price bar and linked co
             let rate = first.after.split("</li>")[0]
             assert rate.contains("<strong>&#36;$price</strong>") && rate.contains("<rect width=\"$price\"")
         }
-        for source in ["railway.com/pricing", "www.heroku.com/pricing/", "vercel.com/docs/plans/pro-plan", "supabase.com/pricing", "webflow.com/blog/"] {
+        for source in ["railway.com/pricing", "www.heroku.com/pricing/", "vercel.com/docs/vercel-blob/", "supabase.com/pricing", "webflow.com/blog/", "www.squarespace.com/pricing", "www.wix.com/blog/wix-premium-plans", "neon.com/pricing", "www.convex.dev/pricing", "docs.digitalocean.com/products/app-platform/", "aws.amazon.com/lightsail/pricing/", "render.com/pricing"] {
             assert page.contains("href=\"https://$source")
         }
     }
@@ -126,13 +131,53 @@ test "plan comparisons distinguish monthly offers, credits and provider billing 
         let page = home()?
         assert page.contains("billed yearly") && page.contains("paid Workspace")
         assert page.contains("Proposed per project") && page.contains("Per organization")
-        assert page.contains("Per team") && page.contains("of usage credit")
+        assert page.contains("Per developer") && page.contains("in compute credit")
         assert page.contains("Monthly plan minimum") && page.contains("of outbound transfer")
         assert page.contains("Proposed per app") && page.contains("RAM shared with the OS")
         assert page.contains("price includes the site and its CMS")
         for private_detail in ["referral commission", "operating surplus", "Droplet", "vampiric.cloud/actions", "VampiricHQ/cloud/"] {
             assert !page.contains(private_detail)
         }
+    }
+}
+
+test "the price chart and feature table cover the same alternatives for each product" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        for (id, plan, price) in [
+            ("site", "Webflow Basic", "25"), ("site", "Squarespace Basic", "25"), ("site", "Wix Light", "24"),
+            ("cms", "Webflow Premium", "39"), ("cms", "Squarespace Core", "39"), ("cms", "Wix Core", "36"),
+            ("backend", "Supabase Pro", "25"), ("backend", "Convex Professional", "25"),
+            ("hosting", "Heroku Basic", "7"), ("hosting", "Heroku Standard-2X", "50"),
+            ("hosting", "DigitalOcean App Platform", "10"), ("hosting", "AWS Lightsail Containers", "10"),
+            ("hosting", "Railway Pro", "20"), ("hosting", "Render Starter", "7"),
+        ] {
+            let panel = page.split_once("class=\"compare-$id\"") ?? fail std.Malformed { at: 0 }
+            let offer = panel.after.split("</article>")[0]
+            let chart = offer.split_once("<table") ?? fail std.Malformed { at: 0 }
+            assert chart.before.contains(">$plan</a> <strong>&#36;$price</strong>")
+            if plan.starts_with("Heroku ") {
+                assert chart.after.contains("Heroku Basic / Standard-2X</th>")
+            } else {
+                assert chart.after.contains(">$plan</th>")
+            }
+            assert !offer.contains("Vercel Pro") && !offer.contains("Railway Static") && !offer.contains("Heroku Postgres")
+        }
+        assert page.contains("already includes blogging") && page.contains("1,500 CMS items")
+        assert page.contains("Neon Launch</a> <strong>Metered</strong>") && page.contains("Neon Launch</th>")
+        assert page.contains("0.106 per compute unit hour") && page.contains("0.35 per GB-month")
+    }
+}
+
+test "managed hosting excludes machine and server management fees from the chart" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let panel = page.split_once("class=\"compare-hosting\"") ?? fail std.Malformed { at: 0 }
+        let parts = panel.after.split("</article>")[0].split_once("<aside") ?? fail std.Malformed { at: 0 }
+        assert parts.before.contains("fully managed app hosting")
+        assert !parts.before.contains("Fly.io") && !parts.before.contains("Hatchbox")
+        assert parts.after.contains("Fly.io") && parts.after.contains("6.70 for 30 days")
+        assert parts.after.contains("Hatchbox") && parts.after.contains("15 per server") && parts.after.contains("pay for the server separately")
     }
 }
 

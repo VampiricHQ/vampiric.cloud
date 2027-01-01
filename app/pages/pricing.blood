@@ -37,6 +37,9 @@ priv fn pricing() -> html.Html {
     let backend = 25u64
     let storage = 10u64
     let hosting = 39u64
+    let server = 15u64
+    let example_vm = 12u64
+    let example_total = server + example_vm
     html"""
     <section id="pricing" class="wrap section pricing" aria-labelledby="pricing-title">
       <div class="kicker">@icon(night-cloud) Pricing preview</div>
@@ -45,15 +48,17 @@ priv fn pricing() -> html.Html {
       <fieldset class="plans" aria-describedby="price-note">
         <legend class="sr">Choose a proposed Vampiric Cloud plan</legend>
         <input class="sr" type="radio" name="plan" id="plan-site" checked>
-        <label for="plan-site">Site <span>&#36;$site<small>/mo</small></span></label>
+        <label for="plan-site">Site <span>&#36;$site<small>/mo</small></span><small>Per site</small></label>
         <input class="sr" type="radio" name="plan" id="plan-cms">
-        <label for="plan-cms">Site + CMS <span>&#36;$cms<small>/mo</small></span></label>
+        <label for="plan-cms">Site + CMS <span>&#36;$cms<small>/mo</small></span><small>Per site</small></label>
         <input class="sr" type="radio" name="plan" id="plan-backend">
-        <label for="plan-backend">Backend <span>&#36;$backend<small>/mo</small></span></label>
+        <label for="plan-backend">Backend <span>&#36;$backend<small>/mo</small></span><small>Per project</small></label>
         <input class="sr" type="radio" name="plan" id="plan-storage">
-        <label for="plan-storage">Storage <span>&#36;$storage<small>/mo</small></span></label>
+        <label for="plan-storage">Storage <span>&#36;$storage<small>/mo</small></span><small>Per project</small></label>
         <input class="sr" type="radio" name="plan" id="plan-hosting">
-        <label for="plan-hosting">Hosting <span>&#36;$hosting<small>/mo</small></span></label>
+        <label for="plan-hosting">Hosting <span>&#36;$hosting<small>/mo</small></span><small>Per app</small></label>
+        <input class="sr" type="radio" name="plan" id="plan-server">
+        <label for="plan-server">Your server <span>&#36;$server<small>/mo</small></span><small>+ cloud bill</small></label>
 
         <div class="comparisons" aria-live="polite">
           <article class="compare-site">
@@ -239,12 +244,13 @@ priv fn pricing() -> html.Html {
           <article class="compare-hosting">
             <div class="offer">
               <h3>Vampiric Hosting</h3>
-              <p>Deploy a Blood Web or Vampiric Web app from Git and manage the release from your dashboard or Vamp CLI.</p>
+              <p>Deploy a Blood Web or Vampiric Web app from Git. We’ll provide the server and include it in your monthly app price.</p>
               <ul>
                 <li>One always-on, isolated app host with 1 GiB of RAM shared with the OS</li>
                 <li>100 build minutes and 10 GiB of monthly delivery</li>
                 <li>Health checks, logs, restarts and rollback</li>
               </ul>
+              <p>Prefer your own cloud account? Choose <strong>Your server</strong> for &#36;$server per server per month plus your provider’s bill.</p>
               <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
             </div>
             <ul class="rates" aria-label="Monthly prices and minimums for fully managed app hosting">
@@ -275,6 +281,40 @@ priv fn pricing() -> html.Html {
               <p><a href="https://docs.fly.io/reference/fly-launch">Fly.io</a> deploys to Machines you size. One 1 GB shared Machine in Ashburn costs <a href="https://docs.fly.io/about/pricing">&#36;6.70 for 30 days</a> before volumes and transfer.</p>
               <p><a href="https://hatchbox.io/pricing">Hatchbox</a> charges &#36;15 per server per month for management, including <a href="https://hatchbox.io/dpa">firewalls, SSH hardening and security updates</a>. You pay for the server separately.</p>
             </aside>
+          </article>
+
+          <article class="compare-server">
+            <div class="offer">
+              <h3>Bring your own server</h3>
+              <p>Run multiple Blood apps on one server in your AWS or DigitalOcean account. Pay Vampiric <strong>&#36;$server per server</strong> each month, with no per-app fee.</p>
+              <ul>
+                <li>Security updates, firewall management and automatic HTTPS certificate renewal</li>
+                <li>Git deployments with health checks and rollback</li>
+                <li>Per-app logs and restarts in the dashboard and Vamp CLI</li>
+              </ul>
+              <p>Your apps share the server’s CPU, memory and disk. You pay your cloud provider directly for the server and any extras.</p>
+            </div>
+            <ul class="rates" aria-label="Monthly management fees per server, excluding infrastructure">
+              ${price_row(html"<span>Vampiric · Your server</span>", server, "Proposed monthly fee for managing one server. Your cloud provider bills you separately.")}
+              ${price_row(html"<a href=\"https://hatchbox.io/pricing\">Hatchbox</a>", 15, "Per managed server with unlimited apps and team members. Cloud infrastructure costs extra.")}
+              <li class="server-example">
+                <h4>Example with three apps</h4>
+                <p>&#36;$server for management + &#36;$example_vm for the server</p>
+                <strong>&#36;$example_total/month total</strong>
+                <p>That’s &#36;${example_total / 3} per app if all three fit on one server. This example uses a 2 GiB <a href="https://www.digitalocean.com/pricing/droplets">DigitalOcean Basic server</a> and excludes extras such as backups and excess traffic.</p>
+              </li>
+            </ul>
+            <details class="compare-details" open>
+              <summary>Compare server management options</summary>
+              <table aria-label="Server management and hosting fees">
+                <thead><tr><th scope="col">Plan</th><th scope="col">What’s managed</th><th scope="col">What you pay</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Your server · planned</th><td>We manage the server and deploy your Blood apps in your cloud account.</td><td>&#36;$server for one server or &#36;${server * 2} for two each month, plus your cloud bill.</td></tr>
+                  <tr><th scope="row">Hatchbox</th><td>Server setup, <a href="https://hatchbox.io/dpa">security updates</a> and app deployments in your account.</td><td>&#36;15 per server each month plus your cloud bill.</td></tr>
+                  <tr><th scope="row">Hosting · planned</th><td>We supply and manage an isolated host for each Blood app.</td><td>&#36;$hosting per app each month, including the host. No separate cloud account required.</td></tr>
+                </tbody>
+              </table>
+            </details>
           </article>
         </div>
       </fieldset>

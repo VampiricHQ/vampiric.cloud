@@ -98,7 +98,7 @@ priv fn landing_page() -> html.Html {
         <article>
           ${service_mark("hosting")}
           <h2>Vampiric Hosting</h2>
-          <p>Deploy Blood apps from Git. View logs, restart apps and roll back releases from the dashboard or Vamp CLI.</p>
+          <p>Deploy Blood apps from Git on our infrastructure or your own server. View logs and roll back releases from the dashboard or Vamp CLI.</p>
         </article>
         <article>
           ${service_mark("backend")}
@@ -225,6 +225,9 @@ priv fn landing_page() -> html.Html {
         </details>
         <details><summary>Which Blood apps will Hosting support?</summary>
           <p>We’re starting with static sites and web servers that can restart without local data. We’re working on automatic setup for Blood Web and Vampiric Web, plus explicit settings for other Blood frameworks. Apps that keep data on disk need a plan for persistent storage.</p>
+        </details>
+        <details><summary>Can I run multiple apps on my own server?</summary>
+          <p>Yes. On the proposed <strong>Your server</strong> plan, you’ll pay one management fee per server, regardless of how many apps fit. Your cloud provider bills you separately. On the <strong>Hosting</strong> plan, you’ll pay per app and we’ll supply the server.</p>
         </details>
         <details><summary>Can I use Storage on its own?</summary>
           <p>Yes, that’s the plan. You’ll be able to use the file API from an app hosted elsewhere. Storage won’t require a Site, Hosting or Backend subscription.</p>

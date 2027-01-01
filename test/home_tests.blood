@@ -106,7 +106,7 @@ test "each proposed plan has a keyboard choice, matching price bar and linked co
         for (id, price, provider) in [
             ("site", "19", "Webflow Basic"), ("cms", "39", "Webflow Premium"),
             ("backend", "25", "Supabase Pro"), ("storage", "10", "Vercel Blob"),
-            ("hosting", "39", "Heroku Basic"), ("server", "15", "Hatchbox"),
+            ("hosting", "9", "Heroku Basic"), ("server", "15", "Hatchbox"),
         ] {
             let label = page.split_once("for=\"plan-$id\"") ?? fail std.Malformed { at: 0 }
             assert label.after.split("</label>")[0].contains("&#36;$price<small>/mo")
@@ -135,7 +135,8 @@ test "plan comparisons distinguish monthly offers, credits and provider billing 
         assert page.contains("Proposed per project") && page.contains("Per organization")
         assert page.contains("Per developer") && page.contains("in compute credit")
         assert page.contains("Monthly plan minimum") && page.contains("of outbound transfer")
-        assert page.contains("Proposed per app") && page.contains("RAM shared with the OS")
+        assert page.contains("one monthly price per Blood app")
+        assert page.contains("The operating system uses part of that memory")
         assert page.contains("price includes the site and its CMS")
         for private_detail in ["referral commission", "operating surplus", "Droplet", "vampiric.cloud/actions", "VampiricHQ/cloud/"] {
             assert !page.contains(private_detail)
@@ -198,6 +199,31 @@ test "builder comparisons match monthly prices and label planned features on sma
     }
 }
 
+test "Hosting starts at Starter and compares three per-app prices with their actual memory and placement" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let label = page.split_once("for=\"plan-hosting\"") ?? fail std.Malformed { at: 0 }
+        assert label.after.split("</label>")[0].contains("From </small>&#36;9<small>/mo")
+        let panel = page.split_once("class=\"compare-hosting\"") ?? fail std.Malformed { at: 0 }
+        let hosting = panel.after.split("</article>")[0]
+        for (plan, price, capacity) in [
+            ("Starter", "9", "512 MiB on a shared host"),
+            ("Production", "19", "1 GiB on a shared host"),
+            ("Dedicated", "29", "separate 1 GiB virtual machine"),
+        ] {
+            let chart = hosting.split_once("<span>$plan</span>") ?? fail std.Malformed { at: 0 }
+            let rate = chart.after.split("</li>")[0]
+            assert rate.contains("<strong>&#36;$price</strong>") && rate.contains("<rect width=\"$price\"")
+            assert rate.contains(capacity)
+            let row = hosting.split_once(">$plan · planned</th>") ?? fail std.Malformed { at: 0 }
+            assert row.after.split("</tr>")[0].contains("&#36;$price per app per month")
+        }
+        assert !hosting.contains("&#36;39")
+        assert hosting.contains("100 build minutes and 10 GiB of monthly delivery")
+        assert hosting.contains("&#36;15 per server per month plus your provider")
+    }
+}
+
 test "managed hosting excludes machine and server management fees from the chart" {
     provide { std.sys.SystemFs } {
         let page = home()?
@@ -225,7 +251,8 @@ test "the management fee covers multiple apps and keeps the cloud bill separate"
         assert server.contains("&#36;15 for management + &#36;12 for the server")
         assert server.contains("&#36;27/month total") && server.contains("&#36;9 per app if all three fit")
         assert server.contains("&#36;15 for one server or &#36;30 for two")
-        assert server.contains("&#36;39 per app each month, including the host")
+        assert server.contains("&#36;9, &#36;19 or &#36;29 per app each month, including hosting")
+        assert !server.contains("&#36;39")
         assert !server.contains("Heroku Basic") && !server.contains("Fly.io")
     }
 }

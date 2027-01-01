@@ -36,7 +36,9 @@ priv fn pricing() -> html.Html {
     let squarespace_core = 39u64
     let backend = 25u64
     let storage = 10u64
-    let hosting = 39u64
+    let starter = 9u64
+    let production = 19u64
+    let dedicated = 29u64
     let server = 15u64
     let example_vm = 12u64
     let example_total = server + example_vm
@@ -56,7 +58,7 @@ priv fn pricing() -> html.Html {
         <input class="sr" type="radio" name="plan" id="plan-storage">
         <label for="plan-storage">Storage <span>&#36;$storage<small>/mo</small></span><small>Per project</small></label>
         <input class="sr" type="radio" name="plan" id="plan-hosting">
-        <label for="plan-hosting">Hosting <span>&#36;$hosting<small>/mo</small></span><small>Per app</small></label>
+        <label for="plan-hosting">Hosting <span><small class="from">From </small>&#36;$starter<small>/mo</small></span><small>Per app</small></label>
         <input class="sr" type="radio" name="plan" id="plan-server">
         <label for="plan-server">Your server <span>&#36;$server<small>/mo</small></span><small>+ cloud bill</small></label>
 
@@ -242,32 +244,46 @@ priv fn pricing() -> html.Html {
           </article>
 
           <article class="compare-hosting">
-            <div class="offer">
+            <div class="hosting-plans">
               <h3>Vampiric Hosting</h3>
-              <p>Deploy a Blood Web or Vampiric Web app from Git. We’ll provide the server and include it in your monthly app price.</p>
-              <ul>
-                <li>One always-on, isolated app host with 1 GiB of RAM shared with the OS</li>
-                <li>100 build minutes and 10 GiB of monthly delivery</li>
-                <li>Health checks, logs, restarts and rollback</li>
+              <p>We manage the infrastructure. You pay one monthly price per Blood app.</p>
+              <ul class="rates" aria-label="Proposed monthly prices per app for fully managed app hosting">
+                ${price_row(html"<span>Starter</span>", starter, "512 MiB on a shared host for small apps and prototypes.")}
+                ${price_row(html"<span>Production</span>", production, "1 GiB on a shared host for apps that need more memory.")}
+                ${price_row(html"<span>Dedicated</span>", dedicated, "A separate 1 GiB virtual machine for one app. The operating system uses part of that memory.")}
               </ul>
-              <p>Prefer your own cloud account? Choose <strong>Your server</strong> for &#36;$server per server per month plus your provider’s bill.</p>
-              <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <div class="offer">
+                <h4>Included in all three tiers</h4>
+                <ul>
+                  <li>Git deployments for Blood Web and Vampiric Web</li>
+                  <li>Custom domain, HTTPS and health checks</li>
+                  <li>Logs, restarts and rollback from the dashboard or Vamp CLI</li>
+                  <li>100 build minutes and 10 GiB of monthly delivery</li>
+                </ul>
+                <p>Already have a cloud account? Choose <strong>Your server</strong> for &#36;$server per server per month plus your provider’s bill. Multiple apps can share one server.</p>
+                <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+              </div>
             </div>
-            <ul class="rates" aria-label="Monthly prices and minimums for fully managed app hosting">
-              ${price_row(html"<span>Vampiric Hosting</span>", hosting, "Proposed per app with build checks and a custom domain.")}
-              ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Basic</a>", 7, "One always-on dyno with 0.5 GB of RAM.")}
-              ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Standard-2X</a>", 50, "One 1 GB dyno with scaling and metrics.")}
-              ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 10, "One fixed 1 GiB instance with shared CPU and 100 GiB of transfer.")}
-              ${price_row(html"<a href=\"https://aws.amazon.com/lightsail/pricing/\">AWS Lightsail Containers</a>", 10, "Per Micro node with 1 GB of RAM and 0.25 shared vCPU. Includes 500 GB of transfer per service.")}
-              ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Pro</a>", 20, "Monthly minimum with $20 of usage included. Compute and network usage can raise the bill. Hobby starts at $5.")}
-              ${price_row(html"<a href=\"https://render.com/pricing\">Render Starter</a>", 7, "Per web service with 512 MB of RAM and 0.5 CPU. Standard costs $25 for 2 GB. Workspace and usage fees may apply.")}
-            </ul>
+            <div class="hosting-peers">
+              <h4>Other managed services</h4>
+              <p>Compare the memory, transfer and billing unit for each monthly rate.</p>
+              <ul class="rates" aria-label="Other managed app hosting prices and monthly minimums">
+                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Basic</a>", 7, "One always-on dyno with 0.5 GB of RAM.")}
+                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Standard-2X</a>", 50, "One 1 GB dyno with scaling and metrics.")}
+                ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 10, "One fixed 1 GiB instance with shared CPU and 100 GiB of transfer.")}
+                ${price_row(html"<a href=\"https://aws.amazon.com/lightsail/pricing/\">AWS Lightsail Containers</a>", 10, "Per Micro node with 1 GB of RAM and 0.25 shared vCPU. Includes 500 GB of transfer per service.")}
+                ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Pro</a>", 20, "Monthly minimum with $20 of usage included. Compute and network usage can raise the bill. Hobby starts at $5.")}
+                ${price_row(html"<a href=\"https://render.com/pricing\">Render Starter</a>", 7, "Per web service with 512 MB of RAM and 0.5 CPU. Standard costs $25 for 2 GB. Workspace and usage fees may apply.")}
+              </ul>
+            </div>
             <details class="compare-details">
               <summary>Compare managed runtimes and billing</summary>
               <table aria-label="App hosting features">
                 <thead><tr><th scope="col">Plan</th><th scope="col">How the app runs</th><th scope="col">What you pay for</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Hosting · planned</th><td>One isolated Blood app with Git releases and rollback.</td><td>One monthly app price within the proposed allowances.</td></tr>
+                  <tr><th scope="row">Starter · planned</th><td>512 MiB on shared infrastructure.</td><td>&#36;$starter per app per month, including hosting.</td></tr>
+                  <tr><th scope="row">Production · planned</th><td>1 GiB on shared infrastructure.</td><td>&#36;$production per app per month, including hosting.</td></tr>
+                  <tr><th scope="row">Dedicated · planned</th><td>One app on its own 1 GiB VM, including the operating system.</td><td>&#36;$dedicated per app per month, including the VM.</td></tr>
                   <tr><th scope="row">Heroku Basic / Standard-2X</th><td>Always-on dynos. Standard adds scaling, metrics and optional <a href="https://devcenter.heroku.com/articles/preboot">preboot</a>.</td><td>Each dyno has its own rate. Running more instances increases the cost.</td></tr>
                   <tr><th scope="row">DigitalOcean App Platform</th><td>Run a managed web service with configurable <a href="https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/">health checks</a>.</td><td>The &#36;10 size runs one instance. A scalable 1 GiB instance starts at &#36;12.</td></tr>
                   <tr><th scope="row">AWS Lightsail Containers</th><td>Deploy a container image and <a href="https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployment-versions.html">reuse a previous deployment</a>.</td><td>Node size and count set the base bill. Nodes share the service’s transfer allowance.</td></tr>
@@ -311,7 +327,7 @@ priv fn pricing() -> html.Html {
                 <tbody>
                   <tr><th scope="row">Your server · planned</th><td>We manage the server and deploy your Blood apps in your cloud account.</td><td>&#36;$server for one server or &#36;${server * 2} for two each month, plus your cloud bill.</td></tr>
                   <tr><th scope="row">Hatchbox</th><td>Server setup, <a href="https://hatchbox.io/dpa">security updates</a> and app deployments in your account.</td><td>&#36;15 per server each month plus your cloud bill.</td></tr>
-                  <tr><th scope="row">Hosting · planned</th><td>We supply and manage an isolated host for each Blood app.</td><td>&#36;$hosting per app each month, including the host. No separate cloud account required.</td></tr>
+                  <tr><th scope="row">Hosting · planned</th><td>We provide shared infrastructure for Starter and Production, or a separate VM for Dedicated.</td><td>&#36;$starter, &#36;$production or &#36;$dedicated per app each month, including hosting. No separate cloud account required.</td></tr>
                 </tbody>
               </table>
             </details>

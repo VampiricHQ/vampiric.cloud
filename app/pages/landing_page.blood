@@ -226,8 +226,11 @@ priv fn landing_page() -> html.Html {
         <details><summary>Which Blood apps will Hosting support?</summary>
           <p>We’re starting with static sites and web servers that can restart without local data. We’re working on automatic setup for Blood Web and Vampiric Web, plus explicit settings for other Blood frameworks. Apps that keep data on disk need a plan for persistent storage.</p>
         </details>
+        <details><summary>Which Hosting tier should I choose?</summary>
+          <p>For a small app, start with Starter at 512 MiB. Production doubles the memory to 1 GiB. Both use shared infrastructure. Choose Dedicated if you want a separate 1 GiB virtual machine for your app. All three proposed tiers include hosting and are billed per app.</p>
+        </details>
         <details><summary>Can I run multiple apps on my own server?</summary>
-          <p>Yes. On the proposed <strong>Your server</strong> plan, you’ll pay one management fee per server, regardless of how many apps fit. Your cloud provider bills you separately. On the <strong>Hosting</strong> plan, you’ll pay per app and we’ll supply the server.</p>
+          <p>Yes. On the proposed <strong>Your server</strong> plan, you’ll pay one management fee per server, regardless of how many apps fit. Your cloud provider bills you separately.</p>
         </details>
         <details><summary>Can I use Storage on its own?</summary>
           <p>Yes, that’s the plan. You’ll be able to use the file API from an app hosted elsewhere. Storage won’t require a Site, Hosting or Backend subscription.</p>

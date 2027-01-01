@@ -204,6 +204,7 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .plans label span { color: var(--vw-paper); font-size: clamp(25px,2.5vw,36px); line-height: 1.25; letter-spacing: -.055em }
 .plans small { color: var(--muted); font-weight: 400; font-size: 14px; letter-spacing: normal; margin-left: 4px }
 .plans label > small { margin: 0; font-size: 13px }
+.plans .from { margin: 0; color: inherit; font-size: 13px }
 .comparisons { grid-column: 1 / -1; min-width: 0 }
 .comparisons article {
   display: none; grid-template-columns: 39% minmax(0,1fr); gap: 26px 6%;
@@ -216,7 +217,11 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 #plan-storage:checked ~ .comparisons .compare-storage,
 #plan-hosting:checked ~ .comparisons .compare-hosting,
 #plan-server:checked ~ .comparisons .compare-server { display: grid }
-.offer h3 { font-size: clamp(24px,2.2vw,32px); margin-bottom: 14px }
+.offer h3,.hosting-plans h3,.hosting-peers h4 { font-size: clamp(24px,2.2vw,32px); margin: 0 0 14px; line-height: 1.14; letter-spacing: -.045em }
+.hosting-plans > p,.hosting-peers > p { font-size: 16px; color: var(--muted); margin-bottom: 22px }
+.hosting-plans .offer { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--hairline) }
+.hosting-plans .offer h4 { margin: 0 }
+.hosting-plans .offer ul { margin-top: 12px }
 .offer { font-size: 16px }
 .offer p,.rates p,.sources { color: var(--muted); text-wrap: pretty }
 .offer ul,.rates { list-style: none; margin: 0; padding: 0 }
@@ -231,8 +236,8 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .rate a::after { content: " ↗"; color: var(--vw-lilac); font-size: 14px }
 .rate strong { font-size: 19px; font-variant-numeric: tabular-nums }
 .rates svg { display: block; height: 7px; width: 100%; margin-block: 6px 8px; border-radius: 3px; background: #322b47; fill: var(--vw-lilac) }
-.rates li:first-child { color: var(--rose) }
-.rates li:first-child svg { fill: var(--rose) }
+.comparisons article > .rates li:first-child,.hosting-plans .rates li { color: var(--rose) }
+.comparisons article > .rates li:first-child svg,.hosting-plans .rates svg { fill: var(--rose) }
 .rates p,.sources { font-size: 14px; line-height: 1.55 }
 .server-example { padding: 18px; border-left: 3px solid var(--vw-cyan); background: #ffffff06; border-radius: 0 10px 10px 0 }
 .server-example h4 { margin: 0 0 6px; font-size: 16px }
@@ -249,7 +254,7 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .compare-details :is(th,td) { vertical-align: top; padding: 14px 20px 14px 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere }
 .compare-details th:first-child { width: 24% }
 .compare-details td { color: var(--muted) }
-.compare-details table:not(.builder-features) tbody tr:first-child th { color: var(--rose) }
+.compare-details table:not(.builder-features) tbody tr:first-child th,.compare-hosting tbody tr:nth-child(-n+3) th { color: var(--rose) }
 .builder-features thead th:nth-child(2),.builder-features td span { color: var(--rose) }
 .compare-details .builder-features th:first-child { width: 16% }
 .builder-features td span { display: none }
@@ -271,6 +276,9 @@ footer { border-top: 1px solid var(--hairline) }
 .foot .division { color: var(--muted); font-size: 14px; text-align: center }
 .foot :where(.division) a { display: inline; white-space: normal; color: var(--vw-lilac); font-size: inherit }
 
+@media (min-width: 901px) {
+  .comparisons .compare-hosting { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
 @media (min-width: 901px) and (max-width: 1150px) {
   .columns { grid-template-columns: 1fr 1fr; row-gap: 36px }
   .columns article:nth-child(odd) { padding-left: 0; border: 0 }

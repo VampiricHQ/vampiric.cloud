@@ -25,7 +25,7 @@ test "the launch page uses the Cloud identity and local assets" {
         assert !page.contains("@icon(") && !page.contains("@notices")
         assert !page.contains("<script") && !page.contains("src=\"https:")
         assert page.contains("In development")
-        for section in ["features", "storage", "demo", "database", "pricing", "costs", "faq"] {
+        for section in ["features", "storage", "demo", "database", "pricing", "costs", "performance", "faq"] {
             assert page.contains("href=\"#$section\"")
             assert page.contains("id=\"$section\"")
         }
@@ -78,11 +78,9 @@ test "web assets have a standalone proposal with separate storage and transfer a
         assert card.contains("Asset storage</dt><dd>25 GiB") && card.contains("Monthly outbound transfer</dt><dd>100 GiB")
         let panel = page.split_once("class=\"compare-storage\"") ?? fail std.Malformed { at: 0 }
         let offer = panel.after.split("</article>")[0]
-        assert offer.contains("No Cloud hosting or database plan required") && offer.contains("Optional add-on")
-        assert offer.contains("Launch timing, add-on pricing and overage rates are still under review")
-        assert offer.contains("25 GiB for &#36;5 per month as a standalone service")
-        assert offer.contains("100 GiB of monthly outbound transfer included")
-        assert offer.contains("Cloudflare R2 Standard</a> <strong>Metered</strong>") && offer.contains("Cloudflare R2 Standard</th>")
+        assert offer.contains("Use it on its own") && offer.contains("25 GiB") && offer.contains("100 GiB")
+        assert offer.contains("DigitalOcean Spaces") && offer.contains("Cloudflare R2 Standard") && offer.contains("Amazon S3 Standard")
+        assert offer.contains("more capacity") && offer.contains("under review")
         assert page.contains("Can I use Vampiric Storage on its own?")
     }
 }
@@ -95,7 +93,7 @@ test "the landing page offers Hemocortex independently of hosting and links its 
         assert page.contains("any language or framework") && page.contains("without a hosting plan")
         assert page.contains("REST API") && page.contains("user sign-in") && page.contains("access controls")
         assert page.contains("href=\"https://hemocortex.com/\"")
-        assert !page.contains("github.com/VampiricHQ/hemocortex")
+        assert page.contains("https://github.com/VampiricHQ/hemocortex/tree/main/bench")
     }
 }
 
@@ -112,211 +110,127 @@ test "local Hemocortex tools work independently of managed Cloud databases" {
     }
 }
 
-test "each proposed plan has a keyboard choice, matching price bar and linked comparison" {
+test "pricing introduces an independent Canadian platform and labels every service as proposed" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("Radically Transparent Pricing") && page.contains("Hosting shouldn’t be a guessing game")
+        assert page.contains("independent Canadian cloud platform") && page.contains("Billing hasn’t started")
+        assert page.contains("USD before sales tax") && page.contains("Proposed prices")
+        assert page.contains("net profit") && page.contains("engineering") && page.contains("security")
+        assert page.contains("Toronto") && page.contains("TOR1") && page.contains("DigitalOcean")
+        assert page.contains("Open-source tools") && page.contains("export")
+        for phrase in ["Cloud keeps", "markup", "Markup", "families to support", "cheapest", "No hidden fees", "VampiricHQ/cloud/"] {
+            assert !page.contains(phrase)
+        }
+    }
+}
+
+test "each choice presents managed benefits before the allocation and hides comparison details by default" {
     provide { std.sys.SystemFs } {
         let page = home()?
         let css = std.sys.Fs.read_text("app/assets/home.css")?
-        assert page.contains("monthly prices in USD") && page.contains("features are proposals")
-        assert page.contains("Competitor prices checked")
-        assert page.split("name=\"plan\"").len() == 6
-        assert page.contains("id=\"plan-static\" checked")
+        assert page.split("name=\"plan\"").len() == 6 && page.contains("id=\"plan-static\" checked")
         for (id, price, provider) in [
-            ("static", "5", "DigitalOcean App Platform"),
-            ("hosting", "9", "Heroku Basic"),
-            ("embedded", "9", "Sanity Growth"),
-            ("database", "25", "Supabase Pro"),
-            ("storage", "5", "DigitalOcean Spaces"),
+            ("static","7","Netlify Free"), ("hosting","15","Heroku Basic"), ("embedded","12","Sanity Growth"),
+            ("database","35","Supabase Pro"), ("storage","7","DigitalOcean Spaces"),
         ] {
             let label = page.split_once("for=\"plan-$id\"") ?? fail std.Malformed { at: 0 }
             assert label.after.split("</label>")[0].contains("&#36;$price<small>/mo")
-            assert page.contains("id=\"plan-$id\"") && css.contains("#plan-$id:checked ~ .comparisons .compare-$id")
+            assert css.contains("#plan-$id:checked ~ .comparisons .compare-$id")
             let panel = page.split_once("class=\"compare-$id\"") ?? fail std.Malformed { at: 0 }
             let offer = panel.after.split("</article>")[0]
-            assert offer.contains(provider) && offer.contains("href=\"https://")
-            assert offer.contains("class=\"offer\"") && offer.contains("<h3>")
-            assert offer.contains("<details class=\"compare-details\"") && offer.contains("<th scope=\"row\">")
-            assert offer.contains("· planned</th>") && offer.contains("<th scope=\"col\">Plan</th>")
-            let first = offer.split_once("class=\"rates\"") ?? fail std.Malformed { at: 0 }
-            let rate = first.after.split("</li>")[0]
-            assert rate.contains("<strong>&#36;$price</strong>") && rate.contains("<rect width=\"$price\"")
+            let split = offer.split_once("<figure class=\"breakdown\"") ?? fail std.Malformed { at: 0 }
+            assert split.before.contains("<h3>") && split.before.contains("<li>") && split.before.contains("class=\"offer\"")
+            let details = split.after.split_once("<details class=\"compare-details\">") ?? fail std.Malformed { at: 0 }
+            assert !details.before.contains(provider) && details.after.contains(provider)
+            assert details.after.contains("<th scope=\"col\">") && details.after.contains("scope=\"row\"")
         }
-        for source in ["railway.com/pricing", "www.heroku.com/pricing/", "supabase.com/pricing", "neon.com/pricing", "www.convex.dev/pricing", "docs.digitalocean.com/products/app-platform/", "www.sanity.io/pricing", "render.com/pricing", "docs.digitalocean.com/products/spaces/details/pricing/", "developers.cloudflare.com/r2/pricing/"] {
+    }
+}
+
+test "all seven proposed totals reconcile with provider and payment costs in cents and SVG units" {
+    let template = pricing()
+    let page = "${template.as_str()}"
+    assert page.split("<figure class=\"breakdown\"").len() == 8
+    for (id, price, cost, fees, operations) in [
+        ("static",700u64,170u64,51u64,479u64), ("starter",1500,770,85,645),
+        ("production",2500,1370,126,1004), ("performance",3900,1970,182,1748),
+        ("embedded",1200,220,71,909), ("database",3500,1570,167,1763), ("storage",700,170,51,479),
+    ] {
+        let allocation = page.split_once("id=\"allocation-$id\"") ?? fail std.Malformed { at: 0 }
+        let body = allocation.after.split("</figure>")[0]
+        assert body.contains("viewBox=\"0 0 $price 16\"") && body.contains("aria-hidden=\"true\"")
+        assert body.contains("x=\"0\" width=\"$cost\"") && body.contains("x=\"$cost\" width=\"$fees\"")
+        assert body.contains("x=\"${cost + fees}\" width=\"$operations\"")
+        assert body.contains("Cloud infrastructure</dt><dd>&#36;${dollars(cost)}</dd>")
+        assert body.contains("Payment processing</dt><dd>&#36;${dollars(fees)}</dd>")
+        assert body.contains("Vampiric Platform &amp; Operations</dt><dd>&#36;${dollars(operations)}</dd>")
+        assert body.contains("Total</dt><dd>&#36;${dollars(price)}</dd>")
+        assert cost + fees + operations == price && stripe_total(stripe_estimate(price)) == fees
+    }
+}
+
+test "each server tier selects its own monthly costs and shows total VM capacity" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        let css = std.sys.Fs.read_text("app/assets/home.css")?
+        assert page.split("name=\"tier\"").len() == 4
+        for (id, price, size) in [("starter",15u64,"1 GiB · 1 vCPU"), ("production",25,"2 GiB · 1 vCPU"), ("performance",39,"2 GiB · 2 vCPUs")] {
+            let label = page.split_once("for=\"tier-$id\"") ?? fail std.Malformed { at: 0 }
+            let choice = label.after.split("</label>")[0]
+            assert choice.contains("&#36;$price") && choice.contains(size)
+            assert css.contains(":has(#tier-$id:checked) #allocation-$id")
+        }
+        assert page.contains("shared CPU") && page.contains("operating system") && page.contains("100 build minutes")
+    }
+}
+
+test "each cost comparison links the source and states the workload or billing model" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("Competitor prices checked")
+        for source in ["www.netlify.com/pricing", "vercel.com/docs/plans/pro-plan", "aws.amazon.com/amplify/pricing/",
+            "railway.com/pricing", "www.heroku.com/pricing/", "supabase.com/pricing", "neon.com/pricing",
+            "www.convex.dev/pricing", "docs.digitalocean.com/products/app-platform/", "www.sanity.io/pricing",
+            "render.com/", "docs.digitalocean.com/products/spaces/details/pricing/", "developers.cloudflare.com/r2/pricing/",
+            "aws.amazon.com/lightsail/pricing/", "aws.amazon.com/s3/pricing/", "firebase.google.com/pricing",
+            "cloud.google.com/firestore/pricing", "docs.fly.io/about/pricing", "hatchbox.io/pricing",
+            "laravel.com/forge/pricing","laravel.com/cloud/pricing","developers.cloudflare.com/pages/"] {
             assert page.contains("href=\"https://$source")
         }
-    }
-}
-
-test "plan comparisons distinguish monthly offers, credits and provider billing units" {
-    provide { std.sys.SystemFs } {
-        let page = home()?
-        assert page.contains("Proposed per project") && page.contains("Per organization")
-        assert page.contains("Per developer") && page.contains("in compute credit")
-        assert page.contains("Monthly minimum") && page.contains("Per seat each month")
-        assert page.contains("each Blood app on its own Basic Droplet for one monthly price")
-        assert page.contains("The operating system uses part of the listed memory")
-        for private_detail in ["referral", "operating surplus", "vampiric.cloud/actions", "VampiricHQ/cloud/"] {
-            assert !page.contains(private_detail)
+        for detail in ["300 credits", "usage credit", "per seat", "per developer", "monthly minimum",
+            "512 MB", "0.106 per compute unit hour", "0.35 per GB-month", "compute credit", "Iowa",
+            "50,000 reads", "20,000 writes", "0.03 per 100,000", "0.09 per 100,000", "0.0185 per GB-month"] {
+            assert page.contains(detail)
         }
     }
 }
 
-test "the price chart and feature table cover the same alternatives for each product" {
-    provide { std.sys.SystemFs } {
-        let page = home()?
-        for (id, plan, price) in [
-            ("database", "Supabase Pro", "25"), ("database", "Convex Professional", "25"),
-            ("hosting", "Heroku Basic", "7"), ("hosting", "Heroku Standard-2X", "50"),
-            ("hosting", "DigitalOcean App Platform", "10"),
-            ("hosting", "AWS Lightsail Nano", "7"), ("database", "AWS Amplify Pro", "20"),
-            ("static", "Netlify Free", "0"), ("static", "Vercel Pro", "20"), ("static", "AWS Amplify Basic", "0"),
-            ("hosting", "Railway Pro", "20"), ("hosting", "Render 512 MB", "7"),
-            ("static", "DigitalOcean App Platform", "0"), ("static", "Render Static Sites", "0"),
-            ("embedded", "Sanity Free", "0"), ("embedded", "Sanity Growth", "15"),
-            ("storage", "DigitalOcean Spaces", "5"),
-        ] {
-            let panel = page.split_once("class=\"compare-$id\"") ?? fail std.Malformed { at: 0 }
-            let offer = panel.after.split("</article>")[0]
-            let chart = offer.split_once("<details class=\"compare-details\"") ?? fail std.Malformed { at: 0 }
-            assert chart.before.contains(">$plan</a> <strong>&#36;$price</strong>")
-            if plan.starts_with("Heroku ") {
-                assert chart.after.contains("Heroku Basic / Standard-2X</th>")
-            } else {
-                assert chart.after.contains(">$plan</th>")
-            }
-            assert !offer.contains("Railway Static") && !offer.contains("Heroku Postgres")
-        }
-        assert page.contains("Neon Launch</a> <strong>Metered</strong>") && page.contains("Neon Launch</th>")
-        assert page.contains("0.106 per compute unit hour") && page.contains("0.35 per GB-month")
-        assert page.contains("Amazon S3 Standard</a> <strong>Metered</strong>") && page.contains("Amazon S3 Standard</th>")
-    }
-}
-
-test "Hosting starts at Starter and compares three per-app prices with their actual memory and placement" {
-    provide { std.sys.SystemFs } {
-        let page = home()?
-        let label = page.split_once("for=\"plan-hosting\"") ?? fail std.Malformed { at: 0 }
-        assert label.after.split("</label>")[0].contains("From </small>&#36;9<small>/mo")
-        let panel = page.split_once("class=\"compare-hosting\"") ?? fail std.Malformed { at: 0 }
-        let hosting = panel.after.split("</article>")[0]
-        for (plan, price, capacity) in [
-            ("Starter", "9", "1 GiB and 1 shared vCPU"),
-            ("Production", "19", "2 GiB and 1 shared vCPU"),
-            ("Performance", "29", "2 GiB and 2 shared vCPUs"),
-        ] {
-            let chart = hosting.split_once("<span>$plan</span>") ?? fail std.Malformed { at: 0 }
-            let rate = chart.after.split("</li>")[0]
-            assert rate.contains("<strong>&#36;$price</strong>") && rate.contains("<rect width=\"$price\"")
-            assert rate.contains(capacity)
-            let row = hosting.split_once(">$plan · planned</th>") ?? fail std.Malformed { at: 0 }
-            assert row.after.split("</tr>")[0].contains("&#36;$price per app per month")
-        }
-        assert !hosting.contains("&#36;39")
-        assert hosting.contains("100 build minutes and 10 GiB of monthly delivery")
-        assert hosting.contains("Automatic security updates for the host")
-    }
-}
-
-test "each plan shows the customer price, both costs and the amount left before overhead" {
+test "payment assumptions itemize one invoice and distinguish Stripe Tax from sales tax" {
     let template = pricing()
-    let page = "${template.as_str()}\n"
-    assert page.split("class=\"breakdown\"").len() == 6
-    let intro = page.split("<fieldset")[0]
-    assert intro.contains("Fully Transparent Pricing") && intro.contains("small team with families")
-    assert intro.contains("feel good about what you pay") && intro.contains("small business like ours")
-    assert page.contains(">You pay</th><th scope=\"col\">DigitalOcean</th><th scope=\"col\">Stripe</th><th scope=\"col\">Cloud keeps</th>")
-    for (plan, payment, cost, fees, left, gross) in [
-        ("Static site hosting", "5.00", "1.70", "0.44", "2.86", "3.30 (194.1%)"),
-        ("Starter", "9.00", "7.70", "0.59", "0.71", "1.30 (16.9%)"),
-        ("Production", "19.00", "13.70", "1.00", "4.30", "5.30 (38.7%)"),
-        ("Performance", "29.00", "19.70", "1.41", "7.89", "9.30 (47.2%)"),
-        ("Embedded DB", "9.00", "2.20", "0.59", "6.21", "6.80 (309.1%)"),
-        ("Server backend", "25.00", "15.70", "1.26", "8.04", "9.30 (59.2%)"),
-        ("Vampiric Storage", "5.00", "1.70", "0.44", "2.86", "3.30 (194.1%)"),
-    ] {
-        let result = page.split("scope=\"row\">$plan<small>")
-        assert result.len() == 2
-        let row = result[1].split("</tr>")[0]
-        assert row.contains("You pay</span>&#36;$payment</td>")
-        assert row.contains("DigitalOcean</span>&#36;$cost</td>")
-        assert row.contains("<summary>&#36;$fees") && row.contains("Stripe fees for $plan")
-        assert row.contains("Cloud keeps</span>&#36;$left</td>")
-        assert row.contains("Markup before Stripe &#36;$gross")
-    }
-}
-
-test "Stripe estimates separate processing, subscription billing and Tax Basic per invoice" {
-    let template = pricing()
-    let page = template.as_str()
-    assert page.contains("Card &#36;0.48") && page.contains("Billing &#36;0.06") && page.contains("Tax Basic &#36;0.05")
+    let page = "${template.as_str()}"
+    assert page.contains("Card &#36;0.66") && page.contains("Billing &#36;0.11") && page.contains("Tax Basic &#36;0.08")
     assert page.contains("CA&#36;0.30") && page.contains("CA&#36;1.36")
     assert page.contains("2.9%") && page.contains("0.7%") && page.contains("0.5%")
     for source in ["payments/pricing", "billing/subscriptions/pricing", "tax/pricing"] {
         assert page.contains("href=\"https://stripe.com/en-ca/$source\"")
     }
+    assert page.contains("&#36;17 ÷ 10 = &#36;1.70") && page.contains("&#36;3.40")
+    assert page.contains("&#36;4.75 left") && page.contains("sales tax")
 }
 
-test "monthly amounts always include two decimal places" {
+test "a loss shows a signed shortfall without rendering a misleading bar" {
+    let fragment = allocation("starter", "Starter", 9, 940, "Five service units")
+    assert fragment.as_str().contains("−&#36;0.99") && !fragment.as_str().contains("<rect")
     assert dollars(5) == "0.05" && dollars(100) == "1.00"
-    assert dollars(170) == "1.70" && dollars(1570) == "15.70"
-}
-
-test "markup percentages use the infrastructure cost and round to the nearest tenth" {
-    assert markup_percent(900, 770) == "16.9%"
-    assert markup_percent(900, 940) == "−4.3%"
-    assert markup_percent(2001, 2000) == "0.1%"
-    assert markup_percent(2000, 2000) == "0.0%"
-    assert markup_percent(0, 450) == "−100.0%"
-    assert markup_percent(500, 0) == "N/A"
-}
-
-test "a shortfall preserves the customer price and shows a signed dollar loss" {
-    let row = share_row("Starter", "Five paid services", 9, 940)
-    assert row.as_str().contains("Markup before Stripe −&#36;0.40 (−4.3%)")
-    assert row.as_str().contains("Cloud keeps</span>−&#36;0.99")
-    assert row.as_str().contains("You pay</span>&#36;9.00")
-}
-
-test "the customer pays Cloud and sees the shared cost assumption and operating expenses" {
-    provide { std.sys.SystemFs } {
-        let page = home()?
-        assert page.contains("fully managed app hosting") && page.contains("Billing hasn’t started")
-        assert !page.contains("Hatchbox") && !page.contains("Dedicated") && !page.contains("512 MiB")
-        assert page.contains("Toronto, Canada (TOR1)") && page.contains("consent before storing recovery copies")
-        assert page.contains("You won’t need a DigitalOcean account")
-        assert page.contains("&#36;17 ÷ 10 = &#36;1.70 each") && page.contains("&#36;3.40 each")
-        assert page.contains("markup as a percentage of our DigitalOcean cost")
-        assert page.contains("&#36;9.40 for DigitalOcean")
-        assert page.contains("&#36;0.99 short before support") && page.contains("Your price wouldn’t change automatically")
-        assert page.contains("Build workers, extra transfer, backup growth") && page.contains("support and taxes")
-        assert page.contains("5 GiB Standard volume") && page.contains("20 GiB Standard volume")
-        for source in ["www.digitalocean.com/pricing/droplets", "docs.digitalocean.com/products/volumes/details/pricing/", "docs.digitalocean.com/platform/regional-availability/", "www.netlify.com/pricing/", "vercel.com/docs/plans/pro-plan", "aws.amazon.com/amplify/pricing/", "aws.amazon.com/lightsail/pricing/", "aws.amazon.com/s3/pricing/"] {
-            assert page.contains("href=\"https://$source")
-        }
-    }
 }
 
 test "example totals pair optional hosting and databases without an extra server plan" {
-    provide { std.sys.SystemFs } {
-        let page = home()?
-        assert !page.contains("plan-server") && !page.contains("Bring your own server")
-        assert page.contains("Cloud hosting is optional") && page.contains("Hosting works on its own")
-        assert page.contains("Static site hosting + Embedded DB</p><strong>&#36;14/mo")
-        assert page.contains("Static site hosting + Server backend</p><strong>&#36;30/mo")
-        assert page.contains("Starter server hosting + Server backend</p><strong>&#36;34/mo")
-    }
-}
-
-test "database pricing distinguishes the Firebase Spark quota from metered Blaze rates" {
-    provide { std.sys.SystemFs } {
-        let page = home()?
-        let panel = page.split_once("class=\"compare-database\"") ?? fail std.Malformed { at: 0 }
-        let backend = panel.after.split("</article>")[0]
-        assert backend.contains("https://firebase.google.com/pricing\">Firebase Spark</a> <strong>&#36;0</strong>")
-        assert backend.contains("50,000 document reads per day") && backend.contains("20,000 writes per day")
-        assert backend.contains("https://cloud.google.com/firestore/pricing\">Firebase Blaze</a> <strong>Metered</strong>")
-        assert backend.contains("Iowa") && backend.contains("0.03 per 100,000") && backend.contains("0.09 per 100,000")
-        assert backend.contains("Firebase Spark / Blaze</th>") && backend.contains("One database per project")
-    }
+    let template = pricing()
+    let page = "${template.as_str()}"
+    assert page.contains("Static site hosting + Embedded DB</p><strong>&#36;19/mo")
+    assert page.contains("Static site hosting + Server backend</p><strong>&#36;42/mo")
+    assert page.contains("Starter server hosting + Server backend</p><strong>&#36;49/mo")
 }
 
 test "the Hemocortex editor is a local demonstration with resettable rows" {
@@ -453,5 +367,18 @@ test "the static page uses public links and a self-contained asset set" {
         }
         assert page.contains("assets/project.png")
         assert std.sys.Fs.read_regular_bounded_nofollow("brand/previews/project.png", 2500000)?.len() > 0
+    }
+}
+
+test "performance includes a populated framework archive and discloses the pending Cloud tests" {
+    provide { std.sys.SystemFs } {
+        let page = home()?
+        assert page.contains("DigitalOcean measurements are pending")
+        assert page.contains("50 concurrent clients") && page.contains("three fresh-process runs")
+        assert page.contains("JSON at 32 concurrent clients") && page.contains("Median peak RSS")
+        assert page.contains("Database operations by local memory cap") && page.contains("1160449 ops/s")
+        assert page.contains("181726 req/s") && page.contains("Authenticated CRUD transactions over HTTP")
+        assert page.contains("478581 req/s") && page.contains("Rails") && page.contains("Rust / Axum")
+        assert page.contains("ef03db86fca3ae4e653245b66965fb62544f2b7b/benchmarks/http/results")
     }
 }

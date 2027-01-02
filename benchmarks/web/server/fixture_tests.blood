@@ -1,0 +1,8 @@
+namespace web_fixture
+
+test "only the isolated benchmark session is recognized" {
+    let cookie = "vamp_session=fieldnotes_benchmark_session_only_01"
+    assert member(cookie)
+    assert !member("") && !member("$cookie; $cookie")
+    assert !member(cookie.replace("01", "02"))
+}

@@ -1,0 +1,6 @@
+Package {
+    name: "vamp_web"
+    version: "0.0.19"
+    caps: []
+    deps: [Dep { name: "html", source: .Blood }]
+}

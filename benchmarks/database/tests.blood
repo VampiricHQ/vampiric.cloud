@@ -1,0 +1,97 @@
+namespace cloud_database_bench
+
+test "read keys cover the catalogue, stay in bounds and select twelve rows per page" {
+    for rows in [1024u64, 16384u64] {
+        let seen = Vec.filled<bool>(rows, false)
+        for i in 0..rows {
+            let id = point(i, rows).to_u64()
+            assert !seen[id]
+            seen[id] = true
+            let first = point(i, rows - 176).to_u64()
+            assert first + 16 * 11 < rows
+            assert (first + 16 * 11) % 16 == first % 16
+        }
+    }
+}
+
+test "rate is computed from elapsed wall time and nearest rank latency uses individual observations" {
+    let durations: Vec<u64> = [50, 90, 10, 60]
+    assert report("test", 2_000_000, mut durations)? == "test,4,0,2000000,2000,50,90,90\n"
+    assert (try report("test", 0, mut durations)) is .Err(.Decode)
+    let empty = Vec.new<u64>()
+    assert (try report("test", 1, mut empty)) is .Err(.Decode)
+}
+
+test "the child must serve this engine on its own ephemeral loopback port" {
+    let version = hemocortex.version()
+    assert endpoint("READY 127.0.0.1:3411 $version 25", 25)? == 3411
+    assert (try endpoint("READY 127.0.0.1:3411 $version 24", 25)) is .Err(.Connection)
+    assert (try endpoint("READY 127.0.0.1:0 $version 25", 25)) is .Err(.Connection)
+    assert (try endpoint("READY 0.0.0.0:3411 $version 25", 25)) is .Err(.Connection)
+    assert (try endpoint("READY 127.0.0.1:3411 bad 25", 25)) is .Err(.Connection)
+}
+
+priv fn number(text: str) -> u64 fails { sql.Error } {
+    std.num.parse_u64(text) ?? fail sql.Error.Decode
+}
+
+test "published records contain complete independent rate and latency samples for all cells" {
+    provide { std.sys.SystemFs } {
+        let data = std.sys.Fs.read_text("results.csv")?
+        let lines = data.trim().split("\n")
+        assert lines.len() == 353
+        assert lines[0] == "limit_gib,mode,rows,clients,operation,round,ops,errors,elapsed_ns,ops_per_s,p50_ns,p95_ns,p99_ns"
+        let index = 1u64
+        let total = 0u64
+        for limit in ["1","2","4","8"] {
+            for rows in ["1024","16384"] {
+                for mode in ["embedded","server"] {
+                    for workload in ["1,lookup","1,page","1,insert","1,update","1,mixed","4,lookup"] {
+                        if mode == "embedded" && workload == "4,lookup" { continue }
+                        let expected = match workload {
+                            "1,lookup" => 4096u64, "1,page" => 256u64, "4,lookup" => 8192u64, _ => 64u64,
+                        }
+                        for round in 1u64..(ROUNDS + 1) {
+                            let row = lines[index]
+                            assert row.starts_with("$limit,$mode,$rows,$workload,$round,$expected,0,")
+                            let cells = row.split(",")
+                            assert cells.len() == 13
+                            let elapsed = number(cells[8])?
+                            assert elapsed > 0
+                            assert number(cells[9])? == expected * 1_000_000_000 / elapsed
+                            let p50 = number(cells[10])?
+                            let p95 = number(cells[11])?
+                            let p99 = number(cells[12])?
+                            assert p50 > 0 && p50 <= p95 && p95 <= p99 && p99 <= elapsed
+                            total += expected
+                            index += 1
+                        }
+                    }
+                }
+            }
+        }
+        assert index == lines.len()
+        assert total == 552_960
+    }
+}
+
+test "mixed writes survive reopening and an extra acknowledged row fails the audit" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.Random.Live, std.sys.Clock.Live } {
+        let temp = std.r#test.TempDir.new()?
+        defer temp.close_quiet()
+        let path = temp.join("demo.hcx")?
+        provide { hemocortex.Open(path) } {
+            seed(1024)?
+            lookup(1023)?
+            page(847)?
+            for name in ["insert","update","mixed"] {
+                for i in 0u64..(16 + ROUNDS * 64) { operation(name, i, 1024)? }
+            }
+        }
+        provide { hemocortex.Open(path) } {
+            verify(1024)?
+            operation("insert", 1025, 1024)?
+            assert (try verify(1024)) is .Err(.Decode)
+        }
+    }
+}

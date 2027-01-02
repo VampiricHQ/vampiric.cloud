@@ -1,0 +1,45 @@
+namespace cloud_site
+
+// Published proposals in cents. Only app VMs accrue extra overlap time
+// when a release runs alongside the previous one. Hourly rates use USD millionths.
+@derive(Copy, Eq)
+priv enum Plan { Static, Starter, Production, Performance, Embedded, Backend, Storage }
+
+priv const ROUTER_CENTS: u64 = 1200
+priv const SPACES_CENTS: u64 = 500
+
+priv struct Rate { name: str, price: u64, direct: u64, hourly: u64 = 0 }
+
+priv fn rate(plan: Plan) -> Rate {
+    match plan {
+        .Static => .{ name: "Static site hosting", price: 700, direct: 0 },
+        .Starter => .{ name: "Server hosting · Starter · 1 GiB / 1 vCPU", price: 1500, direct: 600, hourly: 8930 },
+        .Production => .{ name: "Server hosting · Production · 2 GiB / 1 vCPU", price: 2500, direct: 1200, hourly: 17860 },
+        .Performance => .{ name: "Server hosting · Performance · 2 GiB / 2 vCPU", price: 3900, direct: 1800, hourly: 26790 },
+        .Embedded => .{ name: "Embedded DB · 5 GiB volume", price: 1200, direct: 50 },
+        .Backend => .{ name: "Server backend · 2 GiB VM + 20 GiB volume", price: 3500, direct: 1400 },
+        .Storage => .{ name: "Vampiric Storage · 25 GiB assets / 100 GiB outbound", price: 700, direct: 0 },
+    }
+}
+
+// One standalone subscription. Estimate each fee in USD cents, half up.
+// CA$0.30 at an illustrative CA$1.36 per US dollar is about US$0.22.
+@derive(Copy)
+priv struct StripeEstimate {
+    card: u64
+    billing: u64
+    tax: u64
+}
+
+priv fn stripe_estimate(cents: u64, cad: u64 = 136) -> StripeEstimate {
+    let fixed = (30u64 * 100 + cad / 2) / cad
+    StripeEstimate {
+        card: fixed + (cents * 29 + 500) / 1000,
+        billing: (cents * 7 + 500) / 1000,
+        tax: (cents * 5 + 500) / 1000,
+    }
+}
+
+priv fn stripe_total(fees: StripeEstimate) -> u64 {
+    fees.card + fees.billing + fees.tax
+}

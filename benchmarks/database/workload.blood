@@ -1,0 +1,117 @@
+namespace cloud_database_bench
+
+priv const ROUNDS: u64 = 4
+
+@derive(sql.Row)
+priv struct Post { id: i64, section: i64, title: str }
+
+priv fn seed(rows: u64) needs { sql.Db } fails { sql.Error } {
+    sql.exec_script("
+        CREATE TABLE posts (id BIGINT PRIMARY KEY, section BIGINT NOT NULL, title TEXT NOT NULL,
+            body TEXT NOT NULL, revision BIGINT NOT NULL);
+        CREATE INDEX by_section ON posts (section,id);
+        CREATE TABLE edits (id BIGINT PRIMARY KEY, post BIGINT NOT NULL)
+    ")?
+    for batch in 0..(rows / 128) {
+        let text = "INSERT INTO posts VALUES "
+        for offset in 0u64..128 {
+            let id = batch * 128 + offset
+            if offset > 0 { text.push(",") }
+            text.push("($id,${id%16},'Archive $id','Fresh catalogue notes for a fictional publication. Image credit, description and other metadata for article $id.',0)")
+        }
+        if sql.exec(text, [])? != 128 { fail .Decode }
+    }
+}
+
+priv fn point(i: u64, rows: u64) -> i64 { ((i * 431) % rows).to_i64() }
+
+priv fn lookup(id: i64) needs { sql.Db } fails { sql.Error } {
+    let result = sql"SELECT id,section,title FROM posts WHERE id=$id".query_as<Post>()?
+    if result.len() != 1 || result[0].id != id || result[0].section != id % 16 ||
+        result[0].title != "Archive $id" { fail .Decode }
+}
+
+priv fn page(id: i64) needs { sql.Db } fails { sql.Error } {
+    let section = id % 16
+    let result = sql"SELECT id,section,title FROM posts WHERE section=$section AND id>=$id ORDER BY id LIMIT 12".query_as<Post>()?
+    if result.len() != 12 { fail .Decode }
+    for j in 0i64..12 {
+        let expected = id + 16 * j
+        let entry = result[j.to_u64()]
+        if entry.id != expected || entry.section != section || entry.title != "Archive $expected" { fail .Decode }
+    }
+}
+
+priv fn operation(name: str, i: u64, rows: u64) needs { sql.Db } fails { sql.Error } {
+    let id = point(i, rows)
+    let seq = i.to_i64()
+    if name == "lookup" { return lookup(id)? }
+    if name == "page" { return page(point(i, rows - 176))? }
+    if name == "insert" {
+        if sql"INSERT INTO edits VALUES ($seq,$id)".exec()? != 1 { fail .Decode }
+    } else if name == "update" {
+        if sql"UPDATE posts SET revision=revision+1 WHERE id=$id".exec()? != 1 { fail .Decode }
+    } else if name == "mixed" {
+        sql.tx_write(|mut tx: sql.Tx| -> () {
+            provide { sql.InTx(tx.id()) } {
+                let value = sql"SELECT revision FROM posts WHERE id=$id".scalar<i64>()? + 1
+                if sql"UPDATE posts SET revision=$value WHERE id=$id".exec()? != 1 { fail .Decode }
+                let key = 1_000_000 + seq
+                if sql"INSERT INTO edits VALUES ($key,$id)".exec()? != 1 { fail .Decode }
+            }
+        })?
+    } else { fail .Usage }
+}
+
+priv fn percentile(sorted: [u64], percent: u64) -> u64 {
+    sorted[(sorted.len() * percent + 99) / 100 - 1]
+}
+
+priv fn report(prefix: str, elapsed: u64, mut samples: Vec<u64>) -> str fails { sql.Error } {
+    if samples.is_empty() || elapsed == 0 { fail .Decode }
+    samples.sort()
+    let ops = samples.len()
+    let speed = ops * 1_000_000_000 / elapsed
+    let p50 = percentile(samples, 50)
+    let p95 = percentile(samples, 95)
+    let p99 = percentile(samples, 99)
+    "$prefix,$ops,0,$elapsed,$speed,$p50,$p95,$p99\n"
+}
+
+priv fn measure(mode: str, rows: u64, memory: str) -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    seed(rows)?
+    let log = ""
+    for name in ["lookup","page","insert","update","mixed"] {
+        let count = if name == "lookup" { 4096u64 } else if name == "page" { 256u64 } else { 64u64 }
+        let warm = count / 4
+        for i in 0..warm { operation(name, i, rows)? }
+        for round in 1u64..(ROUNDS + 1) {
+            let samples = Vec.with_capacity<u64>(count)
+            let offset = warm + (round - 1) * count
+            let start = std.sys.Clock.now()
+            for i in 0..count {
+                let begin = std.sys.Clock.now()
+                operation(name, offset + i, rows)?
+                samples.push(std.sys.Clock.now() - begin)
+            }
+            let elapsed = std.sys.Clock.now() - start
+            log.push(report("$memory,$mode,$rows,1,$name,$round", elapsed, mut samples)?)
+        }
+    }
+    move log
+}
+
+priv fn verify(rows: u64) needs { sql.Db } fails { sql.Error } {
+    let writes = 16u64 + ROUNDS * 64
+    if sql"SELECT COUNT(*) FROM posts".scalar<i64>()? != rows.to_i64() ||
+        sql"SELECT COUNT(*) FROM edits".scalar<i64>()? != (writes * 2).to_i64() ||
+        sql"SELECT SUM(revision) FROM posts".scalar<i64>()? != (writes * 2).to_i64() { fail .Decode }
+    for i in 0..writes {
+        let id = point(i, rows)
+        let key = i.to_i64()
+        let mixed = key + 1_000_000
+        if sql"SELECT revision FROM posts WHERE id=$id".scalar<i64>()? != 2 ||
+            sql"SELECT post FROM edits WHERE id=$key".scalar<i64>()? != id ||
+            sql"SELECT post FROM edits WHERE id=$mixed".scalar<i64>()? != id { fail .Decode }
+    }
+}

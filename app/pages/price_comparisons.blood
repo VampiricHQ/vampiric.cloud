@@ -1,0 +1,102 @@
+namespace cloud_site
+
+// Comparisons describe billing units. None of these figures predict throughput.
+priv fn static_comparison(site: u64) -> html.Html {
+    html"""
+      <details class="compare-details">
+        <summary>Compare static hosting</summary>
+        <p>For one prebuilt site on a custom domain, a free tier may cover all your traffic. Check how often you deploy and how much data you send.</p>
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Monthly USD</th><th scope="col">What counts</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Vampiric Cloud</th><td>&#36;$site per site proposed</td><td>Managed Blood builds, HTTPS, releases and rollback. Usage limits in review.</td></tr>
+            <tr><th scope="row"><a href="https://www.netlify.com/pricing/">Netlify Free</a></th><td>&#36;0</td><td>300 credits shared across production deploys, requests, bandwidth and other usage.</td></tr>
+            <tr><th scope="row"><a href="https://developers.cloudflare.com/pages/functions/pricing/">Cloudflare Pages Free</a></th><td>&#36;0</td><td>Unlimited free static requests. <a href="https://developers.cloudflare.com/pages/platform/limits/">500 builds per month</a>. Functions use Workers limits.</td></tr>
+            <tr><th scope="row"><a href="https://docs.digitalocean.com/products/app-platform/details/pricing/">DigitalOcean App Platform</a></th><td>&#36;0 for three static-only apps</td><td>1 GiB outbound per app. Additional static apps cost &#36;3 each.</td></tr>
+            <tr><th scope="row"><a href="https://render.com/hosting/static-sites">Render static sites</a></th><td>Free hosting</td><td>Workspace build and bandwidth allowances apply.</td></tr>
+            <tr><th scope="row"><a href="https://aws.amazon.com/amplify/pricing/">AWS Amplify Basic</a></th><td>&#36;0</td><td>Up to 25 apps with shared usage limits including 100 GB of transfer.</td></tr>
+            <tr><th scope="row"><a href="https://vercel.com/docs/plans/pro-plan">Vercel Pro</a></th><td>&#36;20 platform fee</td><td>One deploying seat and &#36;20 usage credit. Extra deploying seats and usage can add cost.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    """
+}
+
+priv fn server_comparison(starter: u64, production: u64, performance: u64) -> html.Html {
+    html"""
+      <details class="compare-details">
+        <summary>Compare app hosting and server management</summary>
+        <p>For one always-on HTTP app, compare included compute, rollout tools and who maintains the host. Memory sizes alone can’t predict latency. Databases are separate in these examples.</p>
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Monthly USD</th><th scope="col">Capacity and billing model</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Vampiric Cloud</th><td>&#36;$starter / &#36;$production / &#36;$performance per app proposed</td><td>Managed VM with 1 GiB and one shared vCPU, or 2 GiB with one or two. Includes OS updates.</td></tr>
+            <tr><th scope="row"><a href="https://docs.digitalocean.com/products/app-platform/details/pricing/">DigitalOcean App Platform</a></th><td>&#36;10 fixed instance</td><td>1 GiB, one shared vCPU and 100 GiB outbound on a managed platform.</td></tr>
+            <tr><th scope="row"><a href="https://render.com/hosting/web-apps">Render Starter</a></th><td>&#36;7 per service</td><td>512 MB and 0.5 CPU. Workspace fees and usage may apply.</td></tr>
+            <tr><th scope="row"><a href="https://railway.com/pricing">Railway</a></th><td>&#36;5 Hobby or &#36;20 Pro monthly minimum</td><td>Usage credit against metered resources. An always-on app may cost more.</td></tr>
+            <tr><th scope="row"><a href="https://docs.fly.io/about/pricing">Fly.io Machines</a></th><td>&#36;6.70 in Ashburn</td><td>1 GB shared-cpu-1x for 30 days. Billed per second with regional pricing. Volumes and traffic extra.</td></tr>
+            <tr><th scope="row"><a href="https://www.heroku.com/pricing/">Heroku Basic</a></th><td>&#36;7 per dyno</td><td>512 MB always-on runtime. Standard-2X offers 1 GB at &#36;50.</td></tr>
+            <tr><th scope="row"><a href="https://aws.amazon.com/lightsail/pricing/">AWS Lightsail containers</a></th><td>&#36;10 per Micro node</td><td>1 GB, 0.25 shared vCPU. Managed container runtime.</td></tr>
+            <tr><th scope="row"><a href="https://laravel.com/cloud/pricing">Laravel Cloud Starter</a></th><td>&#36;5 plus usage</td><td>Managed Laravel platform with &#36;5 monthly usage credit. Compute depends on runtime.</td></tr>
+            <tr><th scope="row"><a href="https://hatchbox.io/pricing">Hatchbox</a></th><td>&#36;15 per server plus hosting</td><td>Manage multiple Rails apps on your server. Add your provider’s bill.</td></tr>
+            <tr><th scope="row"><a href="https://laravel.com/forge/pricing">Laravel Forge Hobby</a></th><td>&#36;12 plus hosting</td><td>Server management for one external server with unlimited sites. VM billed separately.</td></tr>
+            <tr><th scope="row"><a href="https://www.digitalocean.com/pricing/droplets">DigitalOcean Basic</a></th><td>&#36;6 per Droplet</td><td>1 GiB, one shared vCPU. You handle OS patches, routing, deployment and recovery.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    """
+}
+
+priv fn embedded_comparison(embedded: u64) -> html.Html {
+    html"""
+      <details class="compare-details">
+        <summary>Compare content databases</summary>
+        <p>Consider a catalog with two editors and a read-only public site. A collaborative CMS may suit teams who need more editorial tools.</p>
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Monthly USD</th><th scope="col">Editing and delivery</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Vampiric Cloud</th><td>&#36;$embedded per project proposed</td><td>Hemocortex Studio edits, published snapshot and managed backups. Hosting separate.</td></tr>
+            <tr><th scope="row"><a href="https://www.sanity.io/pricing">Sanity Free</a></th><td>&#36;0</td><td>Up to 20 seats subject to plan limits. A small team could start here.</td></tr>
+            <tr><th scope="row"><a href="https://www.sanity.io/pricing">Sanity Growth</a></th><td>&#36;15 per seat</td><td>Two paid seats cost &#36;30 before extra usage. Includes a live content API.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    """
+}
+
+priv fn backend_comparison(database: u64) -> html.Html {
+    html"""
+      <details class="compare-details">
+        <summary>Compare writable backends</summary>
+        <p>For one app that saves user data, compare authentication, compute time, disk and query volume. A document read, a SQL query and an API request can each produce a different bill.</p>
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Monthly USD</th><th scope="col">Data model and allowances</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Vampiric Cloud</th><td>&#36;$database per project proposed</td><td>Managed Hemocortex, Studio, auth, REST and backups. A separate server runs the database.</td></tr>
+            <tr><th scope="row"><a href="https://supabase.com/pricing">Supabase Pro</a></th><td>From &#36;25 per organization</td><td>Postgres and auth. &#36;10 compute credit covers one Micro instance. Each project includes 8 GB disk.</td></tr>
+            <tr><th scope="row"><a href="https://firebase.google.com/pricing">Firebase Firestore</a></th><td>Spark free within quotas</td><td>Standard edition includes 1 GiB and daily quotas of 50,000 reads and 20,000 writes for one database. On Blaze, <a href="https://cloud.google.com/firestore/pricing">Iowa</a> rates include &#36;0.03 per 100,000 reads and &#36;0.09 per 100,000 writes above quota.</td></tr>
+            <tr><th scope="row"><a href="https://neon.com/pricing">Neon Launch</a></th><td>&#36;0.106 per compute unit hour</td><td>Metered Postgres plus &#36;0.35 per GB-month of storage. Activity determines compute cost.</td></tr>
+            <tr><th scope="row"><a href="https://www.convex.dev/pricing">Convex Professional</a></th><td>&#36;25 per developer</td><td>Reactive backend with included usage and additional metered resources.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    """
+}
+
+priv fn storage_comparison(storage: u64) -> html.Html {
+    html"""
+      <details class="compare-details">
+        <summary>Compare web asset storage</summary>
+        <p>For 25 GiB of assets and 100 GiB of delivery, direct storage can cost less. Compare the tools you need to publish, revoke access and restore earlier versions.</p>
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Monthly USD</th><th scope="col">Storage and delivery</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Vampiric Cloud</th><td>&#36;$storage per library proposed</td><td>25 GiB stored, 100 GiB outbound, version history and Cloud project access.</td></tr>
+            <tr><th scope="row"><a href="https://docs.digitalocean.com/products/spaces/details/pricing/">DigitalOcean Spaces</a></th><td>&#36;5 base subscription</td><td>More storage for less. The direct plan has more capacity at 250 GiB and 1,024 GiB outbound across buckets.</td></tr>
+            <tr><th scope="row"><a href="https://developers.cloudflare.com/r2/pricing/">Cloudflare R2 Standard</a></th><td>&#36;0.0185 per GB-month</td><td>New pay-as-you-go subscriptions above the free tier. Operations are metered. Internet egress is free.</td></tr>
+            <tr><th scope="row"><a href="https://aws.amazon.com/s3/pricing/">Amazon S3 Standard</a></th><td>Metered by region</td><td>Storage, requests and transfer depend on location and access patterns.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    """
+}

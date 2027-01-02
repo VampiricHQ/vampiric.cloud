@@ -1,0 +1,89 @@
+namespace cloud_database_bench
+
+// Each reader owns a live PID-checked connection and waits for the parent's
+// release byte. Linux CLOCK_MONOTONIC is shared by these local processes.
+@derive(std.Json)
+priv struct Window {
+    start: u64
+    end: u64
+    samples: Vec<u64>
+}
+
+priv const READS: u64 = 2048
+
+priv fn reader(args: [str]) -> u8 needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Stdio }
+    fails { sql.Error, std.sys.IoError } {
+    let port = std.num.parse_u16(args[1]) ?? return 2
+    let pid = std.num.parse_u32(args[2]) ?? return 2
+    let rows = std.num.parse_u64(args[3]) ?? return 2
+    let lane = std.num.parse_u64(args[4]) ?? return 2
+    if (rows != 1024 && rows != 16384) || lane >= ROUNDS * 4 { return 2 }
+    let offset = lane * READS
+    provide { hc_client.OpenVerified(port, pid) } {
+        for i in 0u64..256 { lookup(point(offset + i, rows))? }
+        std.sys.Stdio.write_out("ready\n")?
+        let signal = std.bytes.Bytes.new()
+        if std.sys.Stdio.read_in_max(mut signal, 1)? != 1 || signal.byte(0) != 'g' { return 2 }
+        let samples = Vec.with_capacity<u64>(READS)
+        let start = std.sys.Clock.now()
+        for i in 0..READS {
+            let begin = std.sys.Clock.now()
+            lookup(point(offset + 256 + i, rows))?
+            samples.push(std.sys.Clock.now() - begin)
+        }
+        let end = std.sys.Clock.now()
+        let window = Window { start, end, samples: move samples }
+        std.sys.Stdio.write_out("${std.json.encode(window)}\n")?
+    }
+    0
+}
+
+priv fn worker(port: u16, pid: u32, rows: u64, lane: u64) -> std.sys.IoChild
+    needs { std.sys.Process } fails { std.sys.IoError } {
+    let cmd = std.sys.command("/proc/self/exe")
+    cmd.args = ["reader", "$port", "$pid", "$rows", "$lane"]
+    std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+}
+
+priv fn collect(mut child: std.sys.IoChild) -> Window
+    needs { std.sys.Clock } fails { sql.Error, std.sys.IoError } {
+    let window = std.json.decode<Window>(line(mut child)?) ?? fail sql.Error.Decode
+    if child.wait_within(5_000_000_000)? != .Some(.Code(0)) ||
+        window.end <= window.start || window.samples.len() != READS { fail .Decode }
+    move window
+}
+
+priv fn parallel(port: u16, pid: u32, rows: u64, memory: str, round: u64) -> str
+    needs { std.sys.Process, std.sys.Clock } fails { sql.Error, std.sys.IoError } {
+    let first = (round - 1) * 4
+    let a = worker(port, pid, rows, first)?
+    defer a.abort()
+    let b = worker(port, pid, rows, first + 1)?
+    defer b.abort()
+    let c = worker(port, pid, rows, first + 2)?
+    defer c.abort()
+    let d = worker(port, pid, rows, first + 3)?
+    defer d.abort()
+    if line(mut a)? != "ready" || line(mut b)? != "ready" ||
+        line(mut c)? != "ready" || line(mut d)? != "ready" { fail .Connection }
+    a.write_all(b"g")?
+    b.write_all(b"g")?
+    c.write_all(b"g")?
+    d.write_all(b"g")?
+    let results = [collect(mut a)?, collect(mut b)?, collect(mut c)?, collect(mut d)?]
+    let begin = results[0].start
+    let end = results[0].end
+    let last_start = begin
+    let first_end = end
+    let samples = Vec.with_capacity<u64>(4 * READS)
+    for result in results {
+        if result.start < begin { begin = result.start }
+        if result.end > end { end = result.end }
+        if result.start > last_start { last_start = result.start }
+        if result.end < first_end { first_end = result.end }
+        for value in result.samples { samples.push(value) }
+    }
+    // Do not describe four sequential batches as concurrent.
+    if last_start >= first_end { fail .Decode }
+    report("$memory,server,$rows,4,lookup,$round", end - begin, mut samples)?
+}

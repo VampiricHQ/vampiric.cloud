@@ -1,0 +1,16 @@
+Package {
+    name: "cloud_database_bench"
+    version: "0.0.1"
+    entry: "cloud_database_bench.main"
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Stdio]
+    test_caps: [.Random]
+    deps: [
+        Dep { name: "hemocortex", source: .Git { url: "https://github.com/VampiricHQ/hemocortex.git",
+            rev: "92b16fa5a6c33ba66c06e47a98cea06ddc134889", path: "engine" }, caps: [.Clock, .Fs] },
+        Dep { name: "hc_client", source: .Git { url: "https://github.com/VampiricHQ/hemocortex.git",
+            rev: "92b16fa5a6c33ba66c06e47a98cea06ddc134889", path: "client" }, caps: [.Clock, .Net] },
+        Dep { name: "hc_server", source: .Git { url: "https://github.com/VampiricHQ/hemocortex.git",
+            rev: "92b16fa5a6c33ba66c06e47a98cea06ddc134889", path: "server" }, caps: [.Clock, .Env, .Fs, .Net, .Process, .Stdio] },
+        Dep { name: "sql", source: .Blood, caps: [.Clock] },
+    ]
+}

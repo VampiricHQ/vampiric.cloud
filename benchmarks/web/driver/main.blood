@@ -1,0 +1,156 @@
+namespace web_driver
+
+@derive(std.Json)
+priv struct Ready { event: str, port: u16, reactors: u64 = 0, connections_per_reactor: u64 = 0 }
+
+priv fn ready(mut child: std.sys.IoChild, cores: u64) -> u16
+    needs { std.sys.Clock } fails { std.sys.IoError, Problem } {
+    let deadline = std.sys.Clock.now() + 8_000_000_000
+    let bytes = std.bytes.Bytes.new()
+    while bytes.len() < 1024 {
+        let now = std.sys.Clock.now()
+        if now >= deadline || child.read_stdout_within(mut bytes, deadline - now)? == 0 { break }
+        let text = bytes.to_str() ?? continue
+        if !text.ends_with("\n") { continue }
+        let record = std.json.decode<Ready>(text) ?? fail Problem {}
+        if record.event != "ready" || record.reactors != cores || record.port < 1024 ||
+            (cores > 0 && record.connections_per_reactor != 256) { fail Problem {} }
+        return record.port
+    }
+    fail Problem {}
+}
+
+priv fn measure(port: u16, route: str, clients: u64, seconds: u64, round: u64, profile: Shape,
+    cold: f64, pid: u64, group: str, dest: str) -> Measurement
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Net }
+    fails { std.sys.IoError, Problem } {
+    let before = if route == "crud" { revision(port)? } else { 0u64 }
+    check(port, route)?
+    let (_, body) = expected(route)?
+    let cmd = std.sys.command("taskset")
+    cmd.args = ["-c", "6,7", "oha", "--no-tui", "--output-format", "json", "-w", "-z", "${seconds}s",
+        "-c", "$clients", "--worker-threads", "2", "-t", "3s", "--connect-timeout", "1s"]
+    if authenticated(route) {
+        cmd.args.push("-H")
+        cmd.args.push("Cookie: $SESSION")
+    }
+    if route == "crud" {
+        cmd.args.push("-m")
+        cmd.args.push("POST")
+        cmd.args.push("-H")
+        cmd.args.push("X-Fixture: commit")
+    }
+    cmd.args.push("http://127.0.0.1:$port/$route")
+    cmd.stdout = .Capture
+    cmd.stderr = .Capture
+    cmd.timeout_ns = (seconds + 6) * 1_000_000_000
+    let cpu = ticks(group)?
+    let start = std.sys.Clock.now()
+    let out = std.sys.Process.run_status(cmd)?
+    let duration = std.sys.Clock.now() - start
+    let used = ticks(group)? - cpu
+    if out.status != .Code(0) || out.timed_out || duration == 0 { fail Problem {} }
+    std.sys.write_text("$dest.json", out.stdout)?
+    let reactors = if route == "crud" || route == "full" { 1u64 } else { profile.cores }
+    let row = Measurement { round, memory_mib: profile.mib, cpus: profile.cores, reactors,
+        route: route.clone(), concurrency: clients, duration_s: 0.0, requests: 0, rps: 0.0, p50_ms: 0.0,
+        p95_ms: 0.0, p99_ms: 0.0, errors: 0, timeouts: 0, bytes_per_response: body.len(),
+        cpu_pct: used.to_f64() * 100000.0 / duration.to_f64(), rss_kib: memory(pid, "VmRSS")?,
+        peak_kib: memory(pid, "VmHWM")?, cold_ms: cold }
+    parse_metrics(out.stdout, mut row)?
+    if row.duration_s < seconds.to_f64() * 0.98 { fail Problem {} }
+    check(port, route)?
+    // Exactly two out-of-band validation requests also commit.
+    if route == "crud" && revision(port)? != before + row.requests + 2 { fail Problem {} }
+    row
+}
+
+priv fn trials(profile: Shape, round: u64, mode: str, dir: str) -> Vec<Measurement>
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Net, std.sys.Stdio }
+    fails { std.sys.IoError, Problem } {
+    let cpus = affinity(profile.cores)
+    let command = std.sys.command("systemd-run")
+    let database = mode == "database"
+    let executable = std.sys.Fs.resolve(if database { "tmp/database" } else { "tmp/fixture" })?
+    command.args = ["--user", "-q", "--scope", "-p", "MemoryMax=${profile.mib}M", "-p", "MemorySwapMax=0",
+        "taskset", "-c", cpus, executable.clone()]
+    if !database {
+        command.args.push("--reactors")
+        command.args.push("${profile.cores}")
+    }
+    let start = std.sys.Clock.now()
+    let child = std.sys.spawn_io(command, std.sys.SpawnOptions.piped())?
+    defer child.abort()
+    let pid = child.pid().to_u64()
+    let port = ready(mut child, if database { 0u64 } else { profile.cores })?
+    let cold = (std.sys.Clock.now() - start).to_f64() / 1_000_000.0
+    if std.sys.Fs.resolve("/proc/$pid/exe")? != executable { fail Problem {} }
+    let group = scope_path(pid, profile)?
+    let rows: Vec<Measurement> = []
+    let cases: Vec<str> = if mode == "sweep" { ["text", "json", "ssr", "auth"] }
+        else if mode == "stable" { ["json"] }
+        else if database { ["full", "crud"] }
+        else if round % 2 == 0 { ["ssr", "json"] } else { ["json", "ssr"] }
+    let levels: Vec<u64> = if mode == "sweep" { [1, 8, 32, 128] } else if database { [1, 8, 32] } else { [32] }
+    let seconds = if mode == "smoke" { 1u64 } else if mode == "stable" { 10u64 } else { 2u64 }
+    if database {
+        check(port, "full", false)?
+        check(port, "crud", false)?
+        if revision(port)? != 0 { fail Problem {} }
+    } else { check(port, "auth", false)? }
+    for name in cases {
+        for n in levels {
+            let stem = "$dir/raw/r$round-${profile.mib}-${profile.cores}-$name-$n"
+            std.sys.Stdio.eprintln("round=$round memory_mib=${profile.mib} cores=${profile.cores} route=$name c=$n")
+            let _ = measure(port, name, n, 1, round, profile, cold, pid, group, "$stem-warm")?
+            let windows = if mode == "stable" { 6u64 } else { 1u64 }
+            for t in 0..windows {
+                let number = if mode == "stable" { t + 1 } else { round }
+                let log = "$stem-window-$number"
+                let sample = measure(port, name, n, seconds, number, profile, cold, pid, group, log)?
+                rows.push(move sample)
+            }
+        }
+    }
+    if stat("$group/memory.events", "oom_kill ")? != "0" { fail Problem {} }
+    std.sys.Process.kill(pid, 15) ?? fail Problem {}
+    if child.wait_within(5_000_000_000)? != .Some(.Code(0)) { fail Problem {} }
+    rows
+}
+
+priv fn csv(rows: [Measurement]) -> str {
+    let out = "round,memory_mib,cpus,reactors,route,concurrency,duration_s,requests,rps,p50_ms,p95_ms,p99_ms,errors,timeouts,bytes_per_response,cpu_pct,rss_kib,peak_kib,cold_ms\n"
+    for row in rows {
+        out = "$out${row.round},${row.memory_mib},${row.cpus},${row.reactors},${row.route},${row.concurrency},${row.duration_s},${row.requests},${row.rps},${row.p50_ms},${row.p95_ms},${row.p99_ms},${row.errors},${row.timeouts},${row.bytes_per_response},${row.cpu_pct},${row.rss_kib},${row.peak_kib},${row.cold_ms}\n"
+    }
+    out
+}
+
+@derive(cli.Command)
+priv struct Options { mode: str }
+
+pub fn main() -> u8
+    needs { std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Net, std.sys.Stdio }
+    fails { std.sys.IoError, Problem } {
+    let opts = cli.parse<Options>(std.os.args()) ?? return 2
+    let mode = opts.mode
+    if mode == "report" { std.sys.Stdio.write_out(report()?)?; return 0 }
+    if mode != "profiles" && mode != "sweep" && mode != "smoke" && mode != "stable" && mode != "database" { return 2 }
+    let dir = "tmp/runs/$mode"
+    std.sys.Fs.make_dir_all("$dir/raw")?
+    let result: Vec<Measurement> = []
+    let profiles = shapes()
+    let rounds = if mode == "smoke" || mode == "stable" { 1u64 } else { 3u64 }
+    for i in 0..rounds {
+        for j in 0..profiles.len() {
+            let spec = profiles[(j + i * 2) % profiles.len()]
+            if mode == "smoke" && j != 0 { continue }
+            if (mode == "sweep" || mode == "stable" || mode == "database") && (spec.mib != 2048 || spec.cores != 2) { continue }
+            for sample in trials(spec, i + 1, mode, dir)? { result.push(sample.clone()) }
+            std.sys.write_text("$dir/observations.csv", csv(result))?
+            std.sys.write_text("$dir/observations.json", "${std.json.encode(result)}\n")?
+        }
+    }
+    std.sys.Stdio.write_out("{\"mode\":\"$mode\",\"samples\":${result.len()},\"ok\":true}\n")?
+    0
+}

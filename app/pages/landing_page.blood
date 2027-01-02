@@ -11,7 +11,7 @@ priv fn service_mark(service: str) -> html.Html {
 
 // Fixed markup is checked by the Blood HTML compiler. Trusted brand artwork
 // is expanded by home() from the same reviewed files as the other sites.
-priv fn landing_page() -> html.Html {
+priv fn landing_page(observations: html.Html) -> html.Html {
     html"""
 <!doctype html>
 <html lang="en">
@@ -19,7 +19,7 @@ priv fn landing_page() -> html.Html {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vampiric Cloud · App hosting, managed Hemocortex databases and web asset storage</title>
-  <meta name="description" content="Preview hosting for Blood apps, managed Hemocortex databases and Vampiric Storage for web assets. Use each service on its own or combine them.">
+  <meta name="description" content="Preview Canadian hosting for Blood Lang and Vampiric Web, managed Hemocortex and Vampiric Storage. Explore proposed prices and reproducible performance tests.">
   <meta name="theme-color" content="#0d0b21">
   <link rel="canonical" href="https://vampiric.cloud/">
   <meta property="og:type" content="website">
@@ -50,6 +50,7 @@ priv fn landing_page() -> html.Html {
       <nav aria-label="Main">
         <a href="#features">Products</a>
         <a href="#pricing">Pricing</a>
+        <a href="#performance">Performance</a>
         <a href="#faq">FAQ</a>
         <a href="https://vampiric.dev/docs/" aria-label="Vampiric docs">Docs <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       </nav>
@@ -62,8 +63,8 @@ priv fn landing_page() -> html.Html {
     <section class="hero" aria-labelledby="title">
       <div class="wrap intro">
         <div class="status"><span></span>In development</div>
-        <h1 id="title">Host Blood apps.<br>Add <em>a database.</em></h1>
-        <p>Deploy a static site or run a Blood server. Add a managed Hemocortex database or use <a href="#storage">Vampiric Storage</a> for web assets from any stack.</p>
+        <h1 id="title">More performance<br>from <em>smaller<br>infrastructure.</em></h1>
+        <p>An independent Canadian cloud built with Blood Lang, Vampiric Web and Hemocortex. Explore managed hosting, databases and <a href="#storage">Vampiric Storage</a> for web assets.</p>
         <div class="actions">
           <a class="button primary" href="#demo">Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#database">Database demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -233,6 +234,7 @@ priv fn landing_page() -> html.Html {
     </section>
 
     ${pricing()}
+    ${performance_section(observations)}
 
     <section id="faq" class="wrap section faq" aria-labelledby="faq-title">
       <div><div class="kicker">@icon(night-cloud) Vampiric Cloud</div><h2 id="faq-title">Questions?</h2></div>
@@ -265,7 +267,7 @@ priv fn landing_page() -> html.Html {
           <p>We plan to handle server provisioning, automatic security updates and HTTPS renewal. Vampiric Storage will keep files outside the app’s release directory. Database backups will have a separate restore process so rolling back code leaves your data alone.</p>
         </details>
         <details><summary>Would I get a separate DigitalOcean bill?</summary>
-          <p>No. We’d manage the servers and databases in our own DigitalOcean account and bill you for the service. You can <a href="#pricing">compare our prices</a> with what we expect to pay DigitalOcean and Stripe, and <a href="#costs">see how we calculate our markup</a>.</p>
+          <p>No. We’d manage the servers and databases in our own DigitalOcean account and bill you for the service. You can <a href="#pricing">compare our prices</a> with what we expect to pay DigitalOcean and Stripe, and <a href="#costs">see how we estimate costs</a>.</p>
         </details>
         <details><summary>Are these prices final?</summary>
           <p>Pricing and usage limits are still under review. You can <a href="#pricing">compare the proposed plans</a> before launch.</p>

@@ -1,0 +1,75 @@
+namespace web_fixture.db
+
+// Run a separate single-reactor server for the embedded database. Each
+// process owns a fresh journal. No fixture accepts a database or host path.
+priv fn seed() needs { sql.Db } fails { sql.Error } {
+    sql.exec_script("CREATE TABLE notes (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL,
+        title TEXT NOT NULL, visible INTEGER NOT NULL);
+        INSERT INTO notes VALUES (1,7,'Oak & pine',1);
+        INSERT INTO notes VALUES (2,7,'Private draft',0);
+        INSERT INTO notes VALUES (3,8,'Other user',1);
+        CREATE TABLE changes (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL);
+        INSERT INTO changes VALUES (1,0);")?
+}
+
+priv fn read_page() -> http.Response needs { sql.Db } fails { sql.Error } {
+    let owner = 7i64
+    let text = sql"SELECT title FROM notes WHERE owner=$owner AND visible=1 ORDER BY id".scalar<str>()?
+    http.Response.html(200, web_fixture.page("Field notes", text))
+}
+
+priv fn mutate() -> http.Response needs { sql.Db } fails { sql.Error } {
+    sql.tx_write(|mut tx: sql.Tx| -> () {
+        provide { sql.InTx(tx.id()) } {
+            if sql"INSERT INTO notes(id,owner,title,visible) VALUES(4,7,'Seed',0)".exec()? != 1 { fail sql.Error.Usage }
+            if sql"SELECT title FROM notes WHERE id=4 AND owner=7".scalar<str>()? != "Seed" { fail sql.Error.Usage }
+            if sql"UPDATE notes SET title='Sapling' WHERE id=4 AND owner=7".exec()? != 1 { fail sql.Error.Usage }
+            if sql"DELETE FROM notes WHERE id=4 AND owner=7 AND title='Sapling'".exec()? != 1 { fail sql.Error.Usage }
+            // Commit an observable durable change even though row 4 is gone.
+            if sql"UPDATE changes SET revision=revision+1 WHERE id=1".exec()? != 1 { fail sql.Error.Usage }
+        }
+    })?
+    http.Response.text(200, "committed")
+}
+
+priv layer DatabaseRoutes: http.Exchange needs { sql.Db } {
+    fn routes(mut router: http.RouterBuilder) fails { http.RouteConflict } {
+        router.add(.Get, "/full", 1)?
+        router.add(.Post, "/crud", 2)?
+        router.add(.Get, "/count", 3)?
+    }
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        if !web_fixture.member(req.header("Cookie") ?? "") { return .Reply(http.Response.empty(401)) }
+        if meta.route_id == 1 { return .Reply(read_page() ?? http.Response.empty(500)) }
+        if meta.route_id == 2 {
+            if req.header("X-Fixture") != .Some("commit") { return .Reply(http.Response.empty(403)) }
+            return .Reply(mutate() ?? http.Response.empty(500))
+        }
+        if meta.route_id == 3 {
+            let n = sql"SELECT revision FROM changes WHERE id=1".scalar<i64>() ?? return .Reply(http.Response.empty(500))
+            return .Reply(http.Response.text(200, "$n"))
+        }
+        .Reply(http.Response.empty(404))
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio }
+    fails { std.sys.IoError, sql.Error, http.RouteConflict, std.os.Errno } {
+    provide { web_fixture.Runtime, std.sys.SystemFs } {
+        let folder = "tmp/journal-${std.enc.hex_str(std.sys.Random.bytes(16)?)}"
+        std.sys.Fs.create_dir_mode(folder, 448)?
+        errdefer { let _ = try std.sys.Fs.remove_tree(folder) }
+        let path = "$folder/notes.hcx"
+        provide { hemocortex.Open(path), DatabaseRoutes, http.Ticker.None, http.SseHub.None,
+                  http.PipeLane.None, http.WorkerLane.None } {
+            seed()?
+            let signals = std.sys.Signals.open([.Int, .Term])?
+            defer { let _ = try signals.close() }
+            let (server, handle) = vamp_server.bind(.{ port: 0, drain_ms: 2000 })?
+            defer handle.release()
+            vamp_server.serve(move server, signals)?
+        }
+        std.sys.Fs.remove_tree(folder)?
+    }
+    0
+}

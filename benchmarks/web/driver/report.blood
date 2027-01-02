@@ -1,0 +1,72 @@
+namespace web_driver
+
+priv fn middle(mut values: Vec<f64>) -> f64 {
+    values.sort()
+    let n = values.len()
+    if n % 2 == 1 { values[n / 2] } else { (values[n / 2 - 1] + values[n / 2]) / 2.0 }
+}
+
+priv fn key(row: Measurement) -> str {
+    "${row.memory_mib},${row.cpus},${row.reactors},${row.route},${row.concurrency}"
+}
+
+// A summary row is a median of the individual per-window percentiles.
+// Keep every raw observation available for other aggregation choices.
+priv fn summary(name: str, rows: [Measurement]) -> str fails { Problem } {
+    let points = match name {
+        "profiles" => 12u64, "sweep" => 16u64, "stable" => 1u64, "database" => 6u64,
+        _ => fail Problem {},
+    }
+    let rounds = if name == "stable" { 6u64 } else { 3u64 }
+    if rows.len() != points * rounds { fail Problem {} }
+    let keys: Vec<str> = []
+    for row in rows {
+        let id = key(row)
+        let (_, expected_body) = expected(row.route)?
+        if row.errors != 0 || row.timeouts != 0 || row.requests == 0 || row.bytes_per_response != expected_body.len() ||
+           row.rps <= 0.0 || row.peak_kib < row.rss_kib || row.rss_kib == 0 || row.duration_s <= 0.0 ||
+           row.p50_ms <= 0.0 || row.p95_ms < row.p50_ms || row.p99_ms < row.p95_ms ||
+           row.round > rounds || row.round == 0 { fail Problem {} }
+        let ratio = row.rps * row.duration_s / row.requests.to_f64()
+        if ratio < 0.999 || ratio > 1.001 { fail Problem {} }
+        if !keys.contains(id) { keys.push(move id) }
+    }
+    if keys.len() != points { fail Problem {} }
+    let result = ""
+    for id in keys {
+        let rates: Vec<f64> = []
+        let p50: Vec<f64> = []
+        let p95: Vec<f64> = []
+        let p99: Vec<f64> = []
+        let starts: Vec<f64> = []
+        let count = 0u64
+        let rss = 0u64
+        for row in rows {
+            if key(row) != id { continue }
+            if row.round != rates.len() + 1 { fail Problem {} }
+            rates.push(row.rps)
+            p50.push(row.p50_ms)
+            p95.push(row.p95_ms)
+            p99.push(row.p99_ms)
+            starts.push(row.cold_ms)
+            count += row.requests
+            if row.peak_kib > rss { rss = row.peak_kib }
+        }
+        if rates.len() != rounds { fail Problem {} }
+        let rate = middle(mut rates)
+        result = "${result}$name,$id,$rounds,$count,$rate,${rates[0]},${rates[rounds - 1]},${middle(mut p50)},${middle(mut p95)},${middle(mut p99)},${middle(mut starts)},$rss\n"
+    }
+    result
+}
+
+priv fn report() -> str needs { std.sys.Fs } fails { Problem } {
+    let text = "dataset,memory_mib,cpus,reactors,route,concurrency,samples,requests,median_rps,min_rps,max_rps,median_p50_ms,median_p95_ms,median_p99_ms,median_cold_ms,max_peak_kib\n"
+    for name in ["profiles", "sweep", "stable", "database"] {
+        let raw = std.sys.Fs.read_text("results/$name.json") ?? fail Problem {}
+        let rows = std.json.decode<Vec<Measurement>>(raw) ?? fail Problem {}
+        let table = std.sys.Fs.read_text("results/$name.csv") ?? fail Problem {}
+        if csv(rows) != table { fail Problem {} }
+        text = "$text${summary(name, rows)?}"
+    }
+    text
+}

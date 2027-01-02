@@ -1,0 +1,77 @@
+namespace cloud_database_bench
+
+// The server is a child using the same pinned release binary. Accept the
+// random loopback port only after matching the reported PID of that child.
+priv fn line(mut child: std.sys.IoChild) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    let bytes = std.bytes.Bytes.new()
+    let deadline = std.sys.Clock.now() + 30_000_000_000
+    loop {
+        let now = std.sys.Clock.now()
+        if now >= deadline { fail std.sys.io(.TimedOut, "benchmark child") }
+        let n = child.read_stdout_within(mut bytes, deadline - now)?
+        if n == 0 || bytes.len() > 128_000 { fail std.sys.io(.Invalid, "incomplete response") }
+        if bytes.byte(bytes.len() - 1) == 10 { break }
+    }
+    (bytes.to_str() ?? fail std.sys.io(.Invalid, "invalid response")).trim().clone()
+}
+
+priv fn endpoint(ready: str, pid: u32) -> u16 fails { sql.Error } {
+    let fields = std.text.split(ready, " ")
+    if fields.len() != 4 || fields[0] != "READY" || fields[2] != hemocortex.version() ||
+        fields[3] != "$pid" { fail .Connection }
+    let pair = fields[1].split_once(":") ?? fail sql.Error.Connection
+    if pair.before != "127.0.0.1" { fail .Connection }
+    let port = std.num.parse_u16(pair.after) ?? fail sql.Error.Connection
+    if port == 0 { fail .Connection }
+    port
+}
+
+priv fn server(path: str, rows: u64, memory: str) -> str
+    needs { std.sys.Process, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { sql.Error, std.sys.IoError } {
+    let cmd = std.sys.command("/proc/self/exe")
+    cmd.args = ["listen", path.clone()]
+    let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+    defer child.abort()
+    let port = endpoint(line(mut child)?, child.pid())?
+    let csv = ""
+    provide { hc_client.OpenVerified(port, child.pid()) } {
+        csv = measure("server", rows, memory)?
+    }
+    for round in 1u64..(ROUNDS + 1) {
+        csv.push(parallel(port, child.pid(), rows, memory, round)?)
+    }
+    std.sys.Process.kill(child.pid().to_u64(), std.os.SIGTERM) ?? fail sql.Error.Connection
+    if child.wait_within(5_000_000_000)? != .Some(.Code(0)) { fail sql.Error.Connection }
+    move csv
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Net, std.sys.Poll,
+    std.sys.Clock, std.sys.Stdio, std.sys.Signals } fails { sql.Error, std.sys.IoError } {
+    let args = std.os.args()
+    if args.len() == 5 && args[0] == "reader" { return reader(args)? }
+    if args.len() == 2 && args[0] == "listen" && args[1].starts_with("/") {
+        if std.sys.Fs.exists(args[1])? || std.sys.Fs.exists("${args[1]}.head")? { return 2 }
+        hc_server.serve_file(args[1], 0)?
+        return 0
+    }
+    if args.len() != 3 || args[0] != "run" || !args[1].starts_with("/") ||
+        !["1","2","4","8","local"].to_vec().contains(args[2]) {
+        std.sys.Stdio.eprintln("usage: database run /absolute/fresh-directory 1|2|4|8|local")
+        return 2
+    }
+    let csv = "limit_gib,mode,rows,clients,operation,round,ops,errors,elapsed_ns,ops_per_s,p50_ns,p95_ns,p99_ns\n"
+    for rows in [1024u64, 16384u64] {
+        for mode in ["embedded","server"] {
+            let path = "${args[1]}/$mode-$rows.hcx"
+            if std.sys.Fs.exists(path)? || std.sys.Fs.exists("$path.head")? { return 2 }
+            if mode == "embedded" {
+                provide { hemocortex.Open(path) } { csv.push(measure(mode, rows, args[2])?) }
+            } else {
+                csv.push(server(path, rows, args[2])?)
+            }
+            provide { hemocortex.Open(path) } { verify(rows)? }
+        }
+    }
+    std.sys.Stdio.write_out(csv)?
+    0
+}

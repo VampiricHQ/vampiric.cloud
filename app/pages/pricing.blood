@@ -1,19 +1,5 @@
 namespace cloud_site
 
-// Each bar uses the same 0–50 USD scale. The visible text carries the
-// price and billing unit even with styles or decorative graphics disabled.
-priv fn price_row(label: html.Html, price: u64, terms: str) -> html.Html {
-    html"""
-      <li>
-        <div class="rate">$label <strong>&#36;$price</strong></div>
-        <svg aria-hidden="true" viewBox="0 0 50 1" preserveAspectRatio="none"><rect width="$price" height="1"/></svg>
-        <p>$terms</p>
-      </li>
-    """
-}
-
-// Work in whole cents. The seven prices also feed the plan selector, charts
-// and pairing examples, so the displayed markup changes with the plan.
 priv fn dollars(cents: u64) -> str {
     let whole = cents / 100
     let part = cents % 100
@@ -25,340 +11,228 @@ priv fn difference(payment: u64, cost: u64) -> u64 {
     if payment < cost { cost - payment } else { payment - cost }
 }
 
-priv fn markup_percent(payment: u64, cost: u64) -> str {
-    if cost == 0 { return "N/A" }
-    let tenths = (difference(payment, cost) * 1000 + cost / 2) / cost
-    let sign = if payment < cost && tenths > 0 { "−" } else { "" }
-    "$sign${tenths / 10}.${tenths % 10}%"
-}
-
-// One standalone subscription. Estimate each fee in USD cents, half up.
-// CA$0.30 at an illustrative CA$1.36 per US dollar is about US$0.22.
-@derive(Copy)
-priv struct StripeEstimate {
-    card: u64
-    billing: u64
-    tax: u64
-}
-
-priv fn stripe_estimate(cents: u64) -> StripeEstimate {
-    let fixed = (30u64 * 100 + 68) / 136
-    StripeEstimate {
-        card: fixed + (cents * 29 + 500) / 1000,
-        billing: (cents * 7 + 500) / 1000,
-        tax: (cents * 5 + 500) / 1000,
+priv fn allocation(id: str, plan: str, monthly: u64, infrastructure: u64, resource: str) -> html.Html {
+    let total = monthly * 100
+    let stripe = stripe_estimate(total)
+    let fees = stripe_total(stripe)
+    let expenses = infrastructure + fees
+    let remainder = difference(total, expenses)
+    let sign = if expenses > total { "−" } else { "" }
+    // Each unit on the common x axis is one cent. The dl carries the full
+    // meaning without colour, graphics or a pointer.
+    let graph = if expenses > total || total == 0 {
+        html"<p>Estimated costs exceed the available revenue.</p>"
+    } else {
+        html"""
+          <svg class="split-bar" aria-hidden="true" viewBox="0 0 $total 16" preserveAspectRatio="none">
+            <rect class="infra" x="0" width="$infrastructure" height="16"/>
+            <rect class="processing" x="$infrastructure" width="$fees" height="16"/>
+            <rect class="platform" x="$expenses" width="$remainder" height="16"/>
+          </svg>
+        """
     }
-}
-
-priv fn stripe_total(fees: StripeEstimate) -> u64 {
-    fees.card + fees.billing + fees.tax
-}
-
-priv fn share_row(plan: str, resources: str, price: u64, cost: u64) -> html.Html {
-    let payment = price * 100
-    let fees = stripe_estimate(payment)
-    let total = cost + stripe_total(fees)
-    let sign = if payment < cost { "−" } else { "" }
-    let net_sign = if payment < total { "−" } else { "" }
     html"""
-      <tr>
-        <th scope="row">$plan<small>$resources</small><small>Markup before Stripe $sign&#36;${dollars(difference(payment, cost))} (${markup_percent(payment, cost)})</small></th>
-        <td><span>You pay</span>&#36;${dollars(payment)}</td>
-        <td><span>DigitalOcean</span>&#36;${dollars(cost)}</td>
-        <td><span>Stripe</span><details class="fees">
-          <summary>&#36;${dollars(stripe_total(fees))}<span class="sr"> Stripe fees for $plan</span></summary>
-          <small>Card &#36;${dollars(fees.card)}</small>
-          <small>Billing &#36;${dollars(fees.billing)}</small>
-          <small>Tax Basic &#36;${dollars(fees.tax)}</small>
-        </details></td>
-        <td><span>Cloud keeps</span>$net_sign&#36;${dollars(difference(payment, total))}</td>
-      </tr>
+      <figure class="breakdown" id="allocation-$id">
+        <figcaption>$plan <small>Estimated monthly allocation</small></figcaption>
+        $graph
+        <dl>
+          <div class="infra"><dt>Cloud infrastructure</dt><dd>&#36;${dollars(infrastructure)}</dd></div>
+          <div class="processing"><dt>Payment processing</dt><dd>&#36;${dollars(fees)}</dd></div>
+          <div class="platform"><dt>Vampiric Platform &amp; Operations</dt><dd>$sign&#36;${dollars(remainder)}</dd></div>
+          <div class="total"><dt>Total</dt><dd>&#36;${dollars(total)}</dd></div>
+        </dl>
+        <p class="funding">The platform share funds engineering, security, support and sustainable growth. Calculating net profit also requires accounting for maintenance, backups and all other expenses.</p>
+        <details class="fees">
+          <summary>DigitalOcean and Stripe costs<span class="sr"> for $plan</span></summary>
+          <p><strong>DigitalOcean</strong> · $resource</p>
+          <p><strong>Stripe</strong> · Card &#36;${dollars(stripe.card)} · Billing &#36;${dollars(stripe.billing)} · Tax Basic &#36;${dollars(stripe.tax)}</p>
+          <a href="#costs">How we estimate costs</a>
+        </details>
+      </figure>
     """
 }
 
-priv fn breakdown(rows: html.Html) -> html.Html {
+priv fn plan_card(id: str, product: str, purpose: str, amount: u64, unit: str) -> html.Html {
+    let prefix = if id == "hosting" { html"<small class=\"from\">From </small>" } else { html.Html.empty() }
     html"""
-      <div class="breakdown">
-        <table>
-          <caption>Where your monthly payment goes</caption>
-          <thead><tr><th scope="col">Plan and infrastructure</th><th scope="col">You pay</th><th scope="col">DigitalOcean</th><th scope="col">Stripe</th><th scope="col">Cloud keeps</th></tr></thead>
-          <tbody>$rows</tbody>
-        </table>
-        <p>Open a Stripe amount to see each fee. What we keep pays for support, development and other expenses. <a href="#costs">How we estimate costs</a></p>
-      </div>
+      <label for="plan-$id">
+        <img alt="" src="assets/vampiric-$id.svg" width="36" height="36">
+        <b>$product</b>
+        <small class="purpose">$purpose</small>
+        <span>$prefix&#36;$amount<small>/mo</small></span>
+        <small class="unit">$unit</small>
+      </label>
+    """
+}
+
+priv fn tier(id: str, name: str, capacity: str, price: u64) -> html.Html {
+    html"""
+      <label for="tier-$id">
+        <b>$name</b><small>$capacity</small><strong>&#36;$price<small>/mo</small></strong>
+      </label>
     """
 }
 
 priv fn pricing() -> html.Html {
-    let site = 5u64
-    let embedded = 9u64
-    let database = 25u64
-    let storage = 5u64
-    let starter = 9u64
-    let production = 19u64
-    let performance = 29u64
-    let pool = 1200u64 + 500u64
+    let site = rate(.Static).price / 100
+    let embedded = rate(.Embedded).price / 100
+    let database = rate(.Backend).price / 100
+    let storage = rate(.Storage).price / 100
+    let starter = rate(.Starter).price / 100
+    let production = rate(.Production).price / 100
+    let performance = rate(.Performance).price / 100
+    let pool = ROUTER_CENTS + SPACES_CENTS
     let shared = pool / 10
-    let starter_vm = 600u64
+    let starter_vm = rate(.Starter).direct
     let five_cost = pool / 5 + starter_vm
     let starter_fees = stripe_total(stripe_estimate(starter * 100))
     let five_total = five_cost + starter_fees
     let outcome = if starter * 100 < five_total { "short" } else { "left" }
-    let volume_gib = 10u64
-    let runtimes = html"""
-      ${share_row("Starter", "1 GiB, 1 vCPU Droplet · $6", starter, shared + starter_vm)}
-      ${share_row("Production", "2 GiB, 1 vCPU Droplet · $12", production, shared + 1200)}
-      ${share_row("Performance", "2 GiB, 2 vCPU Droplet · $18", performance, shared + 1800)}
-    """
     html"""
     <section id="pricing" class="wrap section pricing" aria-labelledby="pricing-title">
       <div class="kicker">@icon(night-cloud) Pricing preview</div>
-      <h2 id="pricing-title">Fully Transparent Pricing</h2>
-      <p class="lead">At Vampiric.cloud, we’re trying something new. We’re a small team with families to support. Our prices need to keep the business going, and we want you to feel good about what you pay.</p>
-      <p class="lead">Here’s what we pay DigitalOcean and Stripe, what we mark up and what we keep. We may not be the cheapest. We hope our tools and the time they save you make it worth supporting a small business like ours.</p>
-      <p id="price-note">Compare monthly prices in USD before sales tax. Prices and features are proposals. Billing hasn’t started.</p>
+      <h2 id="pricing-title">Radically Transparent Pricing</h2>
+      <p class="lead"><strong>Hosting shouldn’t be a guessing game.</strong> We show you what we expect to pay for infrastructure and payment processing, and what funds the people who build, maintain and support Vampiric Cloud.</p>
+      <p class="lead">We’re an independent Canadian cloud platform. Our goal is predictable pricing that lets us keep improving the tools you use every day.</p>
+      <p id="price-note">Proposed prices in USD before sales tax. Services are in development. Billing hasn’t started.</p>
       <fieldset class="plans" aria-describedby="price-note">
-        <legend class="sr">Choose a proposed Vampiric Cloud plan</legend>
+        <legend class="sr">Choose a service to explore its planned features and costs</legend>
         <input class="sr" type="radio" name="plan" id="plan-static" checked>
-        <label for="plan-static">Static site hosting <span>&#36;$site<small>/mo</small></span><small>Per site</small></label>
+        ${plan_card("static","Static site hosting","Publish sites from Git",site,"Per site")}
         <input class="sr" type="radio" name="plan" id="plan-hosting">
-        <label for="plan-hosting">Server hosting <span><small class="from">From </small>&#36;$starter<small>/mo</small></span><small>Per app</small></label>
+        ${plan_card("hosting","Server hosting","Run apps and APIs",starter,"Per app")}
         <input class="sr" type="radio" name="plan" id="plan-embedded">
-        <label for="plan-embedded">Embedded DB <span>&#36;$embedded<small>/mo</small></span><small>Per project</small></label>
+        ${plan_card("embedded","Embedded DB","Publish read-only data",embedded,"Per project")}
         <input class="sr" type="radio" name="plan" id="plan-database">
-        <label for="plan-database">Server backend <span>&#36;$database<small>/mo</small></span><small>Per project</small></label>
+        ${plan_card("database","Server backend","Read and write app data",database,"Per project")}
         <input class="sr" type="radio" name="plan" id="plan-storage">
-        <label for="plan-storage">Vampiric Storage <span>&#36;$storage<small>/mo</small></span><small>Standalone</small></label>
+        ${plan_card("storage","Vampiric Storage","Serve web assets",storage,"Per library")}
 
-        <div class="comparisons" aria-live="polite">
+        <div class="comparisons">
           <article class="compare-static">
-            ${breakdown(share_row("Static site hosting", "Shared routing and release storage", site, shared))}
             <div class="offer">
               <h3>Static site hosting</h3>
-              <p>Serve a finished build. A new release replaces the files visitors see. You can switch back to a previous build.</p>
+              <p>Ship a portfolio, documentation or a frontend that builds ahead of time. We plan to build and serve it without an always-on app server.</p>
               <ul>
                 <li>Git builds for Vampiric Web and Blood Web</li>
-                <li>Custom domain and automatic HTTPS</li>
-                <li>Versioned releases and rollback</li>
+                <li>Custom domains and automatic HTTPS renewal</li>
+                <li>Release history and rollback to a previous build</li>
               </ul>
               <a class="learn" href="https://vampiric.dev/docs/static/">Build a static site locally <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
             </div>
-            <ul class="rates" aria-label="Monthly static hosting prices">
-              ${price_row(html"<span>Static site hosting</span>", site, "Proposed monthly price for one site, including hosting.")}
-              ${price_row(html"<a href=\"https://www.netlify.com/pricing/\">Netlify Free</a>", 0, "Includes a custom domain and a 300-credit monthly limit for deploys, bandwidth and other usage.")}
-              ${price_row(html"<a href=\"https://vercel.com/docs/plans/pro-plan\">Vercel Pro</a>", 20, "Monthly platform fee including $20 in usage credit. Extra developer seats and on-demand usage can raise the total.")}
-              ${price_row(html"<a href=\"https://aws.amazon.com/amplify/pricing/\">AWS Amplify Basic</a>", 0, "Up to 25 apps on the Basic plan. Hosting usage is limited across the plan.")}
-              ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 0, "Up to three static-only apps at no charge. Additional apps cost $3 each per month.")}
-              ${price_row(html"<a href=\"https://render.com/pricing\">Render Static Sites</a>", 0, "Static hosting starts free. Check workspace bandwidth and build allowances.")}
-            </ul>
-            <details class="compare-details">
-              <summary>Compare static hosting costs</summary>
-              <table aria-label="Static hosting billing units">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Billing unit</th><th scope="col">What to check</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Static site hosting · planned</th><td>&#36;$site per site per month.</td><td>Hosting works on its own. Add a database only if you need one.</td></tr>
-                  <tr><th scope="row">Netlify Free</th><td>One monthly credit allowance.</td><td>Production deploys, requests and bandwidth all use credits.</td></tr>
-                  <tr><th scope="row">Vercel Pro</th><td>Per team plus seats and usage.</td><td>Check whether the <a href="https://vercel.com/docs/plans/hobby">free Hobby plan</a> fits your project.</td></tr>
-                  <tr><th scope="row">AWS Amplify Basic</th><td>Several apps per plan.</td><td>Includes two environments per app with shared request and transfer limits.</td></tr>
-                  <tr><th scope="row">DigitalOcean App Platform</th><td>One app can include multiple static sites.</td><td>Running a web service changes the price.</td></tr>
-                  <tr><th scope="row">Render Static Sites</th><td>Static sites share workspace usage.</td><td>Check the <a href="https://render.com/docs/static-sites">static hosting guide</a> for build and deployment options.</td></tr>
-                </tbody>
-              </table>
-            </details>
+            ${allocation("static","Static site hosting",site,shared,"Shared routing and private release storage. No dedicated VM.")}
+            ${static_comparison(site)}
           </article>
 
           <article class="compare-hosting">
-            ${breakdown(runtimes)}
-            <div class="hosting-plans">
+            <div class="offer">
               <h3>Server hosting</h3>
-              <p>We plan to run each Blood app on its own Basic Droplet for one monthly price. Each VM uses shared CPU. The operating system uses part of the listed memory.</p>
-              <ul class="rates" aria-label="Proposed monthly prices per app for fully managed app hosting">
-                ${price_row(html"<span>Starter</span>", starter, "1 GiB and 1 shared vCPU for small apps and prototypes.")}
-                ${price_row(html"<span>Production</span>", production, "2 GiB and 1 shared vCPU for apps that need more memory.")}
-                ${price_row(html"<span>Performance</span>", performance, "2 GiB and 2 shared vCPUs for more concurrent work.")}
+              <p>Run a Vampiric Web or Blood Web app on its own virtual machine. We’ll manage provisioning, HTTPS and host security updates.</p>
+              <ul>
+                <li>Git deployments with health checks before switching traffic</li>
+                <li>Logs, restarts and rollback from one dashboard</li>
               </ul>
-              <div class="offer">
-                <h4>Planned for all three tiers</h4>
-                <ul>
-                  <li>Git deployments for Blood Web and Vampiric Web</li>
-                  <li>Custom domain, HTTPS and health checks</li>
-                  <li>Logs, restarts and rollback from the dashboard</li>
-                  <li>Automatic security updates for the host</li>
-                </ul>
-                <p>We’re evaluating 100 build minutes and 10 GiB of monthly delivery per app.</p>
-                <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
-              </div>
+              <fieldset class="tiers">
+                <legend>Choose a server size</legend>
+                <input class="sr" type="radio" name="tier" id="tier-starter" checked>
+                ${tier("starter","Starter","1 GiB · 1 vCPU",starter)}
+                <input class="sr" type="radio" name="tier" id="tier-production">
+                ${tier("production","Production","2 GiB · 1 vCPU",production)}
+                <input class="sr" type="radio" name="tier" id="tier-performance">
+                ${tier("performance","Performance","2 GiB · 2 vCPUs",performance)}
+              </fieldset>
+              <p class="fit starter">Starter · A starting point to test small APIs, prototypes and lightweight SaaS apps.</p>
+              <p class="fit production">Production · More memory for a larger app, caches or background jobs on one shared CPU.</p>
+              <p class="fit performance">Performance · A second CPU for concurrent rendering and parallel work.</p>
+              <p class="limits">Each VM uses shared CPU. The operating system uses part of the listed memory. We’re evaluating 100 build minutes and 10 GiB of monthly delivery per app.</p>
+              <a class="learn" href="#performance">See performance tests <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
             </div>
-            <div class="hosting-peers">
-              <h4>Other managed services</h4>
-              <p>Compare the memory, transfer and billing unit for each monthly rate.</p>
-              <ul class="rates" aria-label="Other managed app hosting prices and monthly minimums">
-                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Basic</a>", 7, "One always-on dyno with 0.5 GB of RAM.")}
-                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Standard-2X</a>", 50, "One 1 GB dyno with scaling and metrics.")}
-                ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 10, "One fixed 1 GiB instance with shared CPU and 100 GiB of transfer.")}
-                ${price_row(html"<a href=\"https://aws.amazon.com/lightsail/pricing/\">AWS Lightsail Nano</a>", 7, "One container service node with 512 MB of RAM and 0.25 shared vCPU.")}
-                ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Pro</a>", 20, "Monthly minimum with $20 of usage included. Compute and network usage can raise the bill. Hobby starts at $5.")}
-                ${price_row(html"<a href=\"https://render.com/pricing\">Render 512 MB</a>", 7, "Per paid web service with 512 MB of RAM and 0.5 CPU. A 2 GB instance costs $25. Workspace and usage fees may apply.")}
-              </ul>
+            <div class="tier-costs" aria-live="polite">
+              ${allocation("starter","Starter",starter,shared + starter_vm,"$6 Basic Droplet plus shared services.")}
+              ${allocation("production","Production",production,shared + rate(.Production).direct,"$12 Basic Droplet plus shared services.")}
+              ${allocation("performance","Performance",performance,shared + rate(.Performance).direct,"$18 Basic Droplet plus shared services.")}
             </div>
-            <details class="compare-details">
-              <summary>Compare managed runtimes and billing</summary>
-              <table aria-label="App hosting features">
-                <thead><tr><th scope="col">Plan</th><th scope="col">How the app runs</th><th scope="col">What you pay for</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Starter · planned</th><td>1 GiB VM with 1 shared vCPU.</td><td>&#36;$starter per app per month, including hosting.</td></tr>
-                  <tr><th scope="row">Production · planned</th><td>2 GiB VM with 1 shared vCPU.</td><td>&#36;$production per app per month, including hosting.</td></tr>
-                  <tr><th scope="row">Performance · planned</th><td>2 GiB VM with 2 shared vCPUs.</td><td>&#36;$performance per app per month, including hosting.</td></tr>
-                  <tr><th scope="row">Heroku Basic / Standard-2X</th><td>Always-on dynos. Standard adds scaling, metrics and optional <a href="https://devcenter.heroku.com/articles/preboot">preboot</a>.</td><td>Each dyno has its own rate. Running more instances increases the cost.</td></tr>
-                  <tr><th scope="row">DigitalOcean App Platform</th><td>Run a managed web service with configurable <a href="https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/">health checks</a>.</td><td>The &#36;10 size runs one instance. A scalable 1 GiB instance starts at &#36;12.</td></tr>
-                  <tr><th scope="row">AWS Lightsail Nano</th><td>Deploy a container image to a managed service.</td><td>The monthly rate applies per node. Extra nodes and databases cost more.</td></tr>
-                  <tr><th scope="row">Railway Pro</th><td>Run continuously or let an idle service sleep. Set <a href="https://docs.railway.com/pricing/cost-control">spending limits</a>.</td><td>CPU, RAM and outbound traffic count toward the plan minimum.</td></tr>
-                  <tr><th scope="row">Render 512 MB</th><td>Run a web service from Git or a container image. Test changes with <a href="https://render.com/docs/service-previews">service previews</a>.</td><td>Each instance and preview uses billable compute. Workspace and bandwidth fees can add to the total.</td></tr>
-                </tbody>
-              </table>
-            </details>
+            ${server_comparison(starter,production,performance)}
           </article>
 
           <article class="compare-embedded">
-            ${breakdown(share_row("Embedded DB", "5 GiB Standard volume · $0.50", embedded, shared + 5 * volume_gib))}
             <div class="offer">
               <h3>Embedded DB</h3>
-              <p>Publish product descriptions or articles from Hemocortex Studio. Apps read the latest published snapshot. Drafts stay private.</p>
+              <p>Give editors a place to update a catalog or blog. We’ll publish a read-only snapshot that your site can use without running a writable database server.</p>
               <ul>
-                <li>Only authorized Studio users can write</li>
-                <li>Read-only snapshots for sites and apps</li>
-                <li>Schema tools, exports and backups</li>
+                <li>Changes only through Hemocortex Studio</li>
+                <li>Access controls that keep drafts private</li>
+                <li>Managed backups, schema tools and exports</li>
               </ul>
-              <a class="learn" href="#database">Try editing sample data <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a class="learn" href="#database">Explore the Studio demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
             </div>
-            <ul class="rates" aria-label="Monthly prices for editor-managed content">
-              ${price_row(html"<span>Embedded DB</span>", embedded, "Proposed per project. Cloud hosting is optional.")}
-              ${price_row(html"<a href=\"https://www.sanity.io/pricing\">Sanity Free</a>", 0, "A content platform with up to 20 seats on its free plan.")}
-              ${price_row(html"<a href=\"https://www.sanity.io/pricing\">Sanity Growth</a>", 15, "Per seat each month. Three paid seats cost $45 before additional usage.")}
-            </ul>
-            <details class="compare-details">
-              <summary>Compare content workflows and billing</summary>
-              <table aria-label="Editing and publishing options">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Who edits</th><th scope="col">Billing unit</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Embedded DB · planned</th><td>Authorized editors write in Studio. Apps read published data.</td><td>&#36;$embedded per project per month.</td></tr>
-                  <tr><th scope="row">Sanity Free</th><td>Up to 20 seats.</td><td>No base fee within the free plan limits.</td></tr>
-                  <tr><th scope="row">Sanity Growth</th><td>Up to 50 seats.</td><td>Per paid seat, plus any extra usage.</td></tr>
-                </tbody>
-              </table>
-            </details>
+            ${allocation("embedded","Embedded DB",embedded,shared + rate(.Embedded).direct,"5 GiB Standard volume at $0.50 plus shared services.")}
+            ${embedded_comparison(embedded)}
           </article>
 
           <article class="compare-database">
-            ${breakdown(share_row("Server backend", "2 GiB Droplet · $12 + 20 GiB Standard volume · $2", database, shared + 1200 + 20 * volume_gib))}
             <div class="offer">
               <h3>Server backend</h3>
-              <p>Our database plan would let you share one relational database across web and mobile apps, even if you host them elsewhere.</p>
+              <p>Build an app where users sign in and save changes. We’ll operate the Hemocortex server, apply security updates and manage backups.</p>
               <ul>
-                <li>App authentication and access policies</li>
-                <li>Read and write through the REST API</li>
-                <li>Hemocortex Studio, exports and backups</li>
-                <li>Server provisioning and security updates</li>
+                <li>Sign-in and policy-controlled reads and writes</li>
+                <li>REST API for any language or framework</li>
+                <li>Hemocortex Studio, schema tools and exports</li>
               </ul>
               <a class="learn" href="#database">Try the database demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
             </div>
-            <ul class="rates" aria-label="Monthly prices for managed databases">
-              ${price_row(html"<span>Server backend</span>", database, "Proposed per project with one Hemocortex database. Usage limits are under review.")}
-              ${price_row(html"<a href=\"https://supabase.com/pricing\">Supabase Pro</a>", 25, "Per organization with $10 in compute credit and 8 GB of database disk per project.")}
-              ${price_row(html"<a href=\"https://aws.amazon.com/amplify/pricing/\">AWS Amplify Pro</a>", 20, "Bundled hosting and backend plan with managed PostgreSQL, authentication and a data API. Optional overages cost extra.")}
-              ${price_row(html"<a href=\"https://firebase.google.com/pricing\">Firebase Spark</a>", 0, "Firestore Standard includes 1 GiB of storage, 50,000 document reads per day and 20,000 writes per day.")}
-              <li>
-                <div class="rate"><a href="https://cloud.google.com/firestore/pricing">Firebase Blaze</a> <strong>Metered</strong></div>
-                <p>Beyond the free quota, Firestore Standard in Iowa costs $0.03 per 100,000 document reads and $0.09 per 100,000 writes. Storage and data transfer can add to the bill.</p>
-              </li>
-              <li>
-                <div class="rate"><a href="https://neon.com/pricing">Neon Launch</a> <strong>Metered</strong></div>
-                <p>No monthly minimum. Compute costs &#36;0.106 per compute unit hour and database storage costs &#36;0.35 per GB-month. History and transfer can cost extra.</p>
-              </li>
-              ${price_row(html"<a href=\"https://www.convex.dev/pricing\">Convex Professional</a>", 25, "Per developer, plus usage above plan limits. Starter has no seat fee and can incur usage charges.")}
-            </ul>
-            <details class="compare-details">
-              <summary>Compare database access and APIs</summary>
-              <table aria-label="Managed database features">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Data access</th><th scope="col">Project scope</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Server backend · planned</th><td>Hemocortex Studio, REST API and app sign-in.</td><td>Several apps can share one database. App hosting is optional.</td></tr>
-                  <tr><th scope="row">Supabase Pro</th><td>Postgres, <a href="https://supabase.com/docs/guides/api">generated REST API</a> and Auth.</td><td>The compute credit covers one Micro instance. <a href="https://supabase.com/docs/guides/platform/billing-faq">Additional projects</a> start around &#36;10/mo.</td></tr>
-                  <tr><th scope="row">AWS Amplify Pro</th><td>Serverless PostgreSQL, authentication and a data API.</td><td>Apps and backends share a plan with separate compute and database allowances.</td></tr>
-                  <tr><th scope="row">Firebase Spark / Blaze</th><td><a href="https://firebase.google.com/docs/firestore">Firestore</a> syncs documents in real time across web and mobile apps.</td><td>One database per project gets the <a href="https://firebase.google.com/docs/firestore/pricing">free quota</a>. Blaze lets you pay for additional usage.</td></tr>
-                  <tr><th scope="row">Neon Launch</th><td>Connect to Postgres and create isolated <a href="https://neon.com/docs/introduction/branching">database branches</a> for testing.</td><td>Compute can <a href="https://neon.com/docs/introduction/scale-to-zero">pause when idle</a>. Stored data is still billed.</td></tr>
-                  <tr><th scope="row">Convex Professional</th><td>Use backend functions and <a href="https://docs.convex.dev/functions/query-functions">reactive queries</a> to keep clients in sync.</td><td>Team members share usage allowances. Adding developers increases the monthly fee.</td></tr>
-                </tbody>
-              </table>
-            </details>
+            ${allocation("database","Server backend",database,shared + rate(.Backend).direct,"A $12 Basic Droplet and 20 GiB Standard volume at $2 plus shared services.")}
+            ${backend_comparison(database)}
           </article>
 
           <article class="compare-storage">
-            ${breakdown(share_row("Vampiric Storage", "Shared routing and private Spaces storage", storage, shared))}
             <div class="offer">
               <h3>Vampiric Storage</h3>
-              <p>Keep product photos, fonts and downloads available when you deploy a new version of your site. We plan to manage the files for you on DigitalOcean Spaces.</p>
+              <p>Keep images, fonts and downloads available across releases. Use it on its own with any stack or connect a Cloud project.</p>
               <ul>
-                <li>Asset delivery for any stack or hosting provider</li>
-                <li>Files managed separately from app releases</li>
-                <li>Storage and transfer usage tracking</li>
+                <li>25 GiB of assets and 100 GiB of outbound transfer per month</li>
+                <li>Private originals with explicit publishing controls</li>
+                <li>Version history and recovery for replaced files</li>
+                <li>App access you can grant or revoke by environment</li>
               </ul>
-              <p>No Cloud hosting or database plan required. Optional add-on for Cloud projects. Launch timing, add-on pricing and overage rates are still under review.</p>
+              <p class="limits">Standalone plan shown. Bundles and overage rates are under review.</p>
             </div>
-            <ul class="rates" aria-label="Monthly web asset storage prices">
-              ${price_row(html"<span>Vampiric Storage</span>", storage, "Proposed standalone plan with 25 GiB of assets and 100 GiB of outbound transfer per month.")}
-              ${price_row(html"<a href=\"https://docs.digitalocean.com/products/spaces/details/pricing/\">DigitalOcean Spaces</a>", 5, "A direct Standard subscription includes 250 GiB of storage and 1,024 GiB of outbound transfer across buckets.")}
-              <li>
-                <div class="rate"><a href="https://developers.cloudflare.com/r2/pricing/">Cloudflare R2 Standard</a> <strong>Metered</strong></div>
-                <p>New pay-as-you-go subscriptions pay &#36;0.0185 per GB-month above the free allowance. Operations can cost extra. Internet egress is free.</p>
-              </li>
-              <li>
-                <div class="rate"><a href="https://aws.amazon.com/s3/pricing/">Amazon S3 Standard</a> <strong>Metered</strong></div>
-                <p>No monthly minimum. Region, bytes stored, requests and data transfer determine your bill.</p>
-              </li>
-            </ul>
-            <details class="compare-details">
-              <summary>Compare storage and delivery costs</summary>
-              <table aria-label="Web asset storage and outbound transfer">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Storage</th><th scope="col">Delivery and usage</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Vampiric Storage · planned</th><td>25 GiB for &#36;$storage per month as a standalone service.</td><td>100 GiB of monthly outbound transfer included. Extra usage rates are under review.</td></tr>
-                  <tr><th scope="row">DigitalOcean Spaces</th><td>250 GiB shared across buckets. Extra storage costs &#36;0.02 per GiB-month.</td><td>1,024 GiB of outbound transfer included, then &#36;0.01 per GiB.</td></tr>
-                  <tr><th scope="row">Cloudflare R2 Standard</th><td>10 GB-month of free storage each month.</td><td>Free internet egress. The monthly free tier covers one million Class A and ten million Class B operations.</td></tr>
-                  <tr><th scope="row">Amazon S3 Standard</th><td>Pay for storage in your chosen region.</td><td>Check request charges and data transfer to each destination.</td></tr>
-                </tbody>
-              </table>
-            </details>
+            ${allocation("storage","Vampiric Storage",storage,shared,"Shared routing and a portion of our private Spaces subscription.")}
+            ${storage_comparison(storage)}
           </article>
         </div>
       </fieldset>
-      <aside class="costs" id="costs" aria-labelledby="costs-title">
-        <h3 id="costs-title">How we estimate costs</h3>
-        <div>
-          <h4>What we run</h4>
-          <p>We plan to own and manage the DigitalOcean infrastructure in <a href="https://docs.digitalocean.com/platform/regional-availability/">Toronto, Canada (TOR1)</a>. You pay us directly for the service. You won’t need a DigitalOcean account. We’d ask for your consent before storing recovery copies in another region.</p>
-        </div>
-        <div>
-          <h4>What we share</h4>
-          <p>A 2 GiB <a href="https://www.digitalocean.com/pricing/droplets">Basic Droplet</a> for routing and management costs &#36;12. Private <a href="https://docs.digitalocean.com/products/spaces/details/pricing/">Spaces Standard</a> costs &#36;5 for 250 GiB and 1,024 GiB of monthly outbound transfer. With ten paid services, that’s <strong>&#36;17 ÷ 10 = &#36;${dollars(shared)} each</strong>.</p>
-        </div>
-        <div>
-          <h4>What we keep</h4>
-          <p>Servers add a VM and databases add <a href="https://docs.digitalocean.com/products/volumes/details/pricing/">Standard volumes</a> at &#36;0.10 per GiB-month. We show the markup as a percentage of our DigitalOcean cost. Subtract Stripe fees from that dollar markup to see what’s left. Build workers, extra transfer, backup growth, support and taxes still come out of it.</p>
-        </div>
-        <div class="stripe-model">
-          <h4>What Stripe takes</h4>
-          <p>For one monthly payment on a Canadian card, we estimate <a href="https://stripe.com/en-ca/payments/pricing">card processing at 2.9% + CA&#36;0.30</a>, <a href="https://stripe.com/en-ca/billing/subscriptions/pricing">Stripe Billing at 0.7%</a> and <a href="https://stripe.com/en-ca/tax/pricing">Tax Basic at 0.5%</a> where we’re registered to collect tax. Tax Basic pays for calculating tax. We collect any applicable sales tax separately for the tax authority.</p>
-          <p>We assume a Canadian dollar payment and settlement. We show USD estimates at an illustrative CA&#36;1.36 per US&#36;1, rounding each fee to cents. International cards can add 0.8% and currency conversion can add 2%. Sales tax and combining services on one invoice can also change the fees.</p>
-        </div>
-        <p class="occupancy">With only five paid services, the shared costs rise to &#36;${dollars(pool / 5)} each. For Starter we’d pay <strong>&#36;${dollars(five_cost)} for DigitalOcean</strong> and &#36;${dollars(starter_fees)} for Stripe. At &#36;$starter that leaves us &#36;${dollars(difference(starter * 100, five_total))} $outcome before support. Your price wouldn’t change automatically.</p>
+
+      <aside class="pairings" aria-label="Illustrative monthly combinations before tax">
+        <div><h3>Content Website</h3><p>Static site hosting + Embedded DB</p><strong>&#36;${site + embedded}/mo</strong><p>Includes Studio, a custom domain connection and HTTPS.</p></div>
+        <div><h3>Interactive frontend</h3><p>Static site hosting + Server backend</p><strong>&#36;${site + database}/mo</strong><p>Individual plans for a static frontend with a writable API.</p></div>
+        <div><h3>Full-Stack App</h3><p>Starter server hosting + Server backend</p><strong>&#36;${starter + database - 1}/mo</strong><p>Managed deployment and database operations. Bundle proposal saves &#36;1 on &#36;${starter + database} separately.</p></div>
       </aside>
-      <aside class="pairings" aria-label="Example monthly totals at proposed prices">
-        <div><h3>Product catalog</h3><p>Static site hosting + Embedded DB</p><strong>&#36;${site + embedded}/mo</strong></div>
-        <div><h3>Interactive web app</h3><p>Static site hosting + Server backend</p><strong>&#36;${site + database}/mo</strong></div>
-        <div><h3>Full-stack app</h3><p>Starter server hosting + Server backend</p><strong>&#36;${starter + database}/mo</strong></div>
-      </aside>
-      <p class="sources">Competitor prices checked January 1, 2027. Follow each plan link for current terms. Billing units, features and usage charges vary. Our estimates use monthly list prices and assumed utilization. Actual costs may differ.</p>
+
+      <section id="costs" class="costs" aria-labelledby="philosophy">
+        <h3 id="philosophy">How we price Cloud</h3>
+        <div>
+          <h4>Independent and Canadian</h4>
+          <p>Vampiric Cloud is part of Voxel North Technologies Inc. We plan to manage DigitalOcean resources in <a href="https://docs.digitalocean.com/platform/regional-availability/">Toronto (TOR1)</a> where available. Placement of backups and delivery caches still needs verification.</p>
+        </div>
+        <div>
+          <h4>Know the limits</h4>
+          <p>We’re testing allowances for builds, data transfer and backups before we set overage rates. The estimates assume a full month within the proposed limits. You won’t need a separate DigitalOcean account.</p>
+        </div>
+        <div>
+          <h4>Open-source tools</h4>
+          <p>Build with <a href="https://github.com/VampiricHQ/web">Vampiric Web</a> and use Hemocortex Studio locally without a Cloud account. Self-host your build anywhere. We plan to let you export your data and assets too.</p>
+        </div>
+        <details>
+          <summary>How we estimate infrastructure and fees</summary>
+          <p>These are illustrations based on public rates. Actual costs will depend on usage, occupancy and redundancy. We haven’t audited or fixed them.</p>
+          <p><strong>DigitalOcean.</strong> Ten paid services share a &#36;${ROUTER_CENTS / 100} management and routing <a href="https://www.digitalocean.com/pricing/droplets">Basic Droplet</a> and a &#36;${SPACES_CENTS / 100} private <a href="https://docs.digitalocean.com/products/spaces/details/pricing/">Spaces</a> subscription. That’s &#36;${pool / 100} ÷ 10 = &#36;${dollars(shared)} each, plus any dedicated VM and <a href="https://docs.digitalocean.com/products/volumes/details/pricing/">volume</a> at &#36;0.10 per GiB-month.</p>
+          <p>With five services the shared portion rises to &#36;${dollars(pool / 5)}. Starter would have &#36;${dollars(five_cost)} of infrastructure and &#36;${dollars(starter_fees)} of fees, with &#36;${dollars(difference(starter * 100, five_total))} $outcome before operating expenses.</p>
+          <p><strong>Stripe.</strong> One domestic Canadian card payment per subscription. We estimate <a href="https://stripe.com/en-ca/payments/pricing">2.9% + CA&#36;0.30</a> for processing, <a href="https://stripe.com/en-ca/billing/subscriptions/pricing">0.7% for Billing</a> and <a href="https://stripe.com/en-ca/tax/pricing">0.5% for Tax Basic</a> through Billing where registered. That last fee covers tax calculation. Sales tax collected for tax authorities is separate.</p>
+          <p>We assume payment and settlement in CAD, convert at an illustrative CA&#36;1.36 per US dollar and round each fee to cents. Card origin, actual exchange rates, currency conversion, invoice tax and combined subscriptions can change the result.</p>
+        </details>
+      </section>
+      <p class="sources">Competitor prices checked January 1, 2027. Monthly USD examples before tax. Follow each provider’s link for current regional terms, quotas and usage charges.</p>
     </section>
     """
 }

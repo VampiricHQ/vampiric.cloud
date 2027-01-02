@@ -1,0 +1,4 @@
+/tmp/
+/results/raw/
+/framework/*/*
+!/framework/*/package.blood

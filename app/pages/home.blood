@@ -3,7 +3,8 @@ namespace cloud_site
 // Expand trusted, version-controlled artwork only. Decorative glyphs
 // inherit their human-readable label from the adjacent HTML.
 fn home() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let template = landing_page()
+    let observations = load_observations()?
+    let template = landing_page(observations)
     let page = "${template.as_str()}\n"
     for name in ["blood-branch", "midnight-rollback", "wing-deploy", "blood-live", "night-cloud", "blood-store"] {
         let svg = std.sys.Fs.read_text("brand/icons/still/$name.svg")?

@@ -1,0 +1,30 @@
+namespace web_driver
+
+priv fn trial_row() -> Measurement {
+    Measurement { round: 1, memory_mib: 512, cpus: 1, reactors: 1, route: "json", concurrency: 32,
+        duration_s: 0.0, requests: 0, rps: 0.0, p50_ms: 0.0, p95_ms: 0.0, p99_ms: 0.0, errors: 0,
+        timeouts: 0, bytes_per_response: 27, cpu_pct: 75.0, rss_kib: 4000, peak_kib: 4040, cold_ms: 15.0 }
+}
+
+test "reject incomplete data and failed requests before publishing a sample" {
+    let raw = r#"{"summary":{"total":2.0,"totalData":270,"requestsPerSec":5.0},"metrics":{"latency_ms":{"p50":1.0,"p95":2.0,"p99":3.0}},"statusCodeDistribution":{"200":10},"errorDistribution":{}}"#
+    let sample = trial_row()
+    parse_metrics(raw, mut sample)?
+    assert sample.requests == 10 && sample.p99_ms == 3.0
+    for broken in [raw.replace("270", "269"), raw.replace("200", "404"),
+        raw.replace("p99", "p98"), raw.replace("3.0", "0.1"),
+        raw.replace("{}", "{\"timeout\":1}"), raw.replace("\"200\":10", "\"200\":10,\"500\":1")] {
+        let row = trial_row()
+        assert (try parse_metrics(broken, mut row)) is .Err
+    }
+}
+
+test "the server and load generator use disjoint logical CPUs" {
+    assert shapes().len() == 6
+    for shape in shapes() {
+        let cpus = affinity(shape.cores)
+        assert cpus == "2" || cpus == "2-3" || cpus == "2-5"
+        assert !cpus.contains("6") && !cpus.contains("7")
+    }
+    assert affinity(8).is_empty()
+}

@@ -1,0 +1,14 @@
+Package {
+    name: "web_fixture"
+    version: "0.0.1"
+    entry: "web_fixture.main"
+    caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio, .Env]
+    deps: [
+        Dep { name: "vamp_web", caps: [] },
+        Dep { name: "vamp_server", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Dep { name: "hemocortex", source: .Git { url: "https://github.com/VampiricHQ/hemocortex.git", rev: "92b16fa5a6c33ba66c06e47a98cea06ddc134889", path: "engine" }, caps: [.Clock, .Fs] },
+        Dep { name: "sql", source: .Blood, caps: [.Clock] },
+        Dep { name: "html", source: .Blood },
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}

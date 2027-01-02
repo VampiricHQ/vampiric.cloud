@@ -1,0 +1,67 @@
+namespace cloud_site
+
+// Rounded medians from the linked immutable December 27 CSV, at 50 clients.
+// Keep the full raw archive upstream. These results do not size a Cloud plan.
+priv fn framework_observations() -> html.Html {
+    let rows: [(str, u64, str, str)] = [
+        ("Vampiric Web", 478581u64, "0.24", "0.61"),
+        ("Node.js / Express", 271045u64, "0.41", "1.00"),
+        ("Go", 260859u64, "0.65", "1.61"),
+        ("Rust / Axum", 207887u64, "0.58", "0.90"),
+        ("Rails", 25941u64, "4.23", "6.25"),
+    ]
+    let axis = 500000u64
+    let output = html.Html.empty()
+    for (label, requests, p95, p99) in rows {
+        output = html"""
+          $output
+          <tr>
+            <th scope="row">$label</th>
+            <td><meter aria-hidden="true" max="$axis" value="$requests"></meter><span>$requests req/s</span></td>
+            <td>$p95 ms</td><td>$p99 ms</td>
+          </tr>
+        """
+    }
+    output
+}
+
+priv fn performance_section(observations: html.Html) -> html.Html {
+    html"""
+      <section id="performance" class="wrap section performance" aria-labelledby="performance-heading">
+        <div class="kicker">@icon(blood-live) Performance lab</div>
+        <h2 id="performance-heading">Measure what your app can do.</h2>
+        <p class="lead">We’re testing how much work Blood Lang, Vampiric Web and Hemocortex can do with a small memory and CPU budget. Start with the workload you need to run, then look at throughput, tail latency and memory together.</p>
+        <div class="bench-panels">
+          <article>
+            <h3>Application workloads</h3>
+            <p>Local tests cover short HTTP responses, rendered HTML and session checks. See how throughput and tail latency change as concurrency rises.</p>
+            <a href="https://github.com/VampiricHQ/vampiric.cloud/tree/main/benchmarks">Read the test plan and source</a>
+          </article>
+          <article>
+            <h3>Database workloads</h3>
+            <p>Local tests measure indexed reads, pagination and transactional writes through embedded and server Hemocortex. Database operations have their own results.</p>
+            <a href="https://github.com/VampiricHQ/hemocortex/tree/main/bench">Explore Hemocortex experiments</a>
+          </article>
+          <article>
+            <h3>Cloud plan sizing</h3>
+            <p>DigitalOcean measurements are pending. A sizing recommendation needs repeated production-like runs that meet a latency and error budget with spare capacity.</p>
+            <a href="#pricing">See proposed server sizes</a>
+          </article>
+        </div>
+        $observations
+        <details class="bench-study">
+          <summary>Framework archive · December 27, 2026</summary>
+          <p>Selected runtimes from the same HTTP/1.1 loopback trial. 50 concurrent clients fetched an identical 27-byte JSON body. Each point summarizes three fresh-process runs after warm-up.</p>
+          <div class="bench-table" role="region" aria-label="JSON framework results" tabindex="0">
+            <table>
+              <caption>JSON responses at 50 concurrent clients</caption>
+              <thead><tr><th scope="col">Framework</th><th scope="col">Median throughput</th><th scope="col">Median p95</th><th scope="col">Median p99</th></tr></thead>
+              <tbody>${framework_observations()}</tbody>
+            </table>
+          </div>
+          <p>This short test used six Vampiric reactors. Frameworks use different concurrency models and some serve prebuilt JSON. The run excluded TLS, remote networking, authentication and database work. Use the full archive to check versions, settings and run variability.</p>
+          <p><a href="https://github.com/VampiricHQ/vampiric.dev/tree/ef03db86fca3ae4e653245b66965fb62544f2b7b/benchmarks/http">Method and harness</a> · <a href="https://github.com/VampiricHQ/vampiric.dev/tree/ef03db86fca3ae4e653245b66965fb62544f2b7b/benchmarks/http/results">Raw results and CSV</a> · <a href="https://vampiric.dev/benchmarks/">Full framework report</a></p>
+        </details>
+      </section>
+    """
+}

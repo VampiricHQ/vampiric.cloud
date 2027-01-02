@@ -1,0 +1,193 @@
+namespace cloud_site
+
+// The reports read the same samples the public benchmark publishes. Parse
+// decimal CSV measurements into integers for stable label and chart rounding.
+priv fn scaled(sample: str, scale: u64) -> u64 fails { std.Malformed } {
+    let value = std.num.parse_f64(sample) ?? fail std.Malformed { at: 0 }
+    if value < 0.0 || value > 1000000000.0 { fail std.Malformed { at: 0 } }
+    (value * scale.to_f64() + 0.5).to_u64()
+}
+
+priv fn median(mut values: Vec<u64>) -> u64 fails { std.Malformed } {
+    if values.is_empty() { fail std.Malformed { at: 0 } }
+    values.sort()
+    (values[(values.len() - 1) / 2] + values[values.len() / 2] + 1) / 2
+}
+
+priv fn data_cell(value: u64, axis: u64, label: str) -> html.Html {
+    html"""
+      <td><meter aria-hidden="true" max="$axis" value="$value"></meter><span>$label</span></td>
+    """
+}
+
+priv struct WebCase {
+    mib: str
+    cpus: str
+    path: str
+    clients: str
+    throughput_axis: u64 = 500000
+    latency_axis: u64 = 200
+    rss_axis: u64 = 8192
+}
+
+priv fn web_row(csv: str, label: str, point: WebCase) -> html.Html fails { std.Malformed } {
+    let throughputs: Vec<u64> = []
+    let tails: Vec<u64> = []
+    let memory: Vec<u64> = []
+    let low = 1000000000u64
+    let high = 0u64
+    for line in csv.split("\n") {
+        if line.is_empty() || line.starts_with("round,") { continue }
+        let parts = line.split(",")
+        if parts.len() != 19 { fail std.Malformed { at: 0 } }
+        if parts[1] != point.mib || parts[2] != point.cpus || parts[4] != point.path || parts[5] != point.clients { continue }
+        if parts[12] != "0" || parts[13] != "0" { fail std.Malformed { at: 0 } }
+        let rps = scaled(parts[8], 1)?
+        if rps < low { low = rps }
+        if rps > high { high = rps }
+        throughputs.push(rps)
+        tails.push(scaled(parts[10], 100)?)
+        memory.push(parts[17].parse_u64() ?? fail std.Malformed { at: 0 })
+    }
+    if throughputs.len() != 3 { fail std.Malformed { at: 0 } }
+    let rate = median(mut throughputs)?
+    let tail = median(mut tails)?
+    let p95 = dollars(tail)
+    let mem = median(mut memory)?
+    html"""
+      <tr><th scope="row">$label</th>${data_cell(rate, point.throughput_axis, "$rate req/s")}<td>$low–$high</td>${data_cell(tail, point.latency_axis, "$p95 ms")}${data_cell(mem, point.rss_axis, "$mem KiB")}</tr>
+    """
+}
+
+priv fn database_row(csv: str, mode: str, memory: str) -> html.Html fails { std.Malformed } {
+    let rates: Vec<u64> = []
+    let tails: Vec<u64> = []
+    let low = 1000000000u64
+    let high = 0u64
+    for line in csv.split("\n") {
+        if line.is_empty() || line.starts_with("limit_gib,") { continue }
+        let parts = line.split(",")
+        if parts.len() != 13 { fail std.Malformed { at: 0 } }
+        if parts[0] != memory || parts[1] != mode || parts[2] != "16384" || parts[3] != "1" || parts[4] != "lookup" { continue }
+        if parts[7] != "0" { fail std.Malformed { at: 0 } }
+        let rate = scaled(parts[9], 1)?
+        if rate < low { low = rate }
+        if rate > high { high = rate }
+        rates.push(rate)
+        tails.push(((parts[11].parse_u64() ?? fail std.Malformed { at: 0 }) + 5) / 10)
+    }
+    if rates.len() != 4 { fail std.Malformed { at: 0 } }
+    let rate = median(mut rates)?
+    let p95 = dollars(median(mut tails)?)
+    html"""
+      <tr><th scope="row">$memory GiB · $mode</th>${data_cell(rate, 3000000, "$rate ops/s")}<td>$low–$high</td><td>$p95 μs</td></tr>
+    """
+}
+
+priv fn stability_note(csv: str) -> html.Html fails { std.Malformed } {
+    let samples: Vec<u64> = []
+    for line in csv.split("\n") {
+        if line.is_empty() || line.starts_with("round,") { continue }
+        let parts = line.split(",")
+        if parts.len() != 19 || parts[4] != "json" || parts[5] != "32" ||
+            parts[12] != "0" || parts[13] != "0" { fail std.Malformed { at: 0 } }
+        samples.push(scaled(parts[8], 1)?)
+    }
+    if samples.len() != 6 { fail std.Malformed { at: 0 } }
+    samples.sort()
+    html"""
+      <p>Six consecutive 10-second JSON windows on the 2 GiB / 2-core profile ranged from ${samples[0]} to ${samples[5]} req/s at 32 clients, with zero reported errors or timeouts. A longer soak test remains pending.</p>
+    """
+}
+
+priv fn load_observations() -> html.Html needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let web = std.sys.Fs.read_text("benchmarks/web/results/profiles.csv")?
+    let sweep = std.sys.Fs.read_text("benchmarks/web/results/sweep.csv")?
+    let db = std.sys.Fs.read_text("benchmarks/database/results.csv")?
+    let stable = std.sys.Fs.read_text("benchmarks/web/results/stable.csv")?
+    let stability = stability_note(stable)?
+    let full_stack = std.sys.Fs.read_text("benchmarks/web/results/database.csv")?
+    let profiles = html.Html.empty()
+    for (label, mib, cores) in [
+        ("Micro · 512 MiB / 1 core","512","1"), ("Starter · 1 GiB / 1 core","1024","1"),
+        ("Production · 2 GiB / 1 core","2048","1"), ("Performance · 2 GiB / 2 cores","2048","2"),
+        ("Growth · 4 GiB / 2 cores","4096","2"), ("Scale · 8 GiB / 4 cores","8192","4"),
+    ] {
+        let row = web_row(web, label, .{ mib: mib.clone(), cpus: cores.clone(), path: "json", clients: "32" })?
+        profiles = html"$profiles$row"
+    }
+    let load = html.Html.empty()
+    for clients in ["1", "8", "32", "128"] {
+        let row = web_row(sweep, "$clients clients", .{ mib: "2048", cpus: "2", path: "ssr", clients: clients.clone() })?
+        load = html"$load$row"
+    }
+    let ssr = html.Html.empty()
+    let crud = html.Html.empty()
+    for clients in ["1", "8", "32"] {
+        let ssr_row = web_row(full_stack, "$clients clients", .{
+            mib: "2048", cpus: "2", path: "full", clients: clients.clone(),
+            throughput_axis: 150000, latency_axis: 100, rss_axis: 8192
+        })?
+        ssr = html"$ssr$ssr_row"
+        let crud_row = web_row(full_stack, "$clients clients", .{
+            mib: "2048", cpus: "2", path: "crud", clients: clients.clone(),
+            throughput_axis: 1000, latency_axis: 10000, rss_axis: 8192
+        })?
+        crud = html"$crud$crud_row"
+    }
+    let database = html.Html.empty()
+    for memory in ["1", "2", "4", "8"] {
+        for mode in ["embedded", "server"] {
+            let row = database_row(db, mode, memory)?
+            database = html"$database$row"
+        }
+    }
+    html"""
+      <details class="bench-study">
+        <summary>Local web measurements · capped Linux processes</summary>
+        <p>January 1, 2027. These short warm trials use a single workstation and HTTP over loopback. The memory cap and CPU affinity approximate the proposed resource sizes. The VM host, network, storage and OS overhead on DigitalOcean will differ. Micro, Growth and Scale are research sizes.</p>
+        <div class="bench-table" role="region" aria-label="JSON by local web profile" tabindex="0">
+          <table><caption>JSON at 32 concurrent clients · three rounds</caption>
+            <thead><tr><th scope="col">Profile</th><th scope="col">Median throughput</th><th scope="col">Range (req/s)</th><th scope="col">Median p95</th><th scope="col">Median peak RSS</th></tr></thead>
+            <tbody>$profiles</tbody>
+          </table>
+        </div>
+        <div class="bench-table" role="region" aria-label="SSR as concurrency rises" tabindex="0">
+          <table><caption>HTML rendering on 2 GiB / 2 local cores · three rounds</caption>
+            <thead><tr><th scope="col">Concurrency</th><th scope="col">Median throughput</th><th scope="col">Range (req/s)</th><th scope="col">Median p95</th><th scope="col">Median peak RSS</th></tr></thead>
+            <tbody>$load</tbody>
+          </table>
+        </div>
+        $stability
+        <p><a href="https://github.com/VampiricHQ/vampiric.cloud/tree/main/benchmarks/web">Source, hardware and raw results</a>. The CSV includes p50, p95, p99, CPU, memory, cold start and error counts.</p>
+      </details>
+      <details class="bench-study">
+        <summary>Local application with embedded Hemocortex</summary>
+        <p>Session-checked HTTP workflows on one reactor with a local journal. Each successful CRUD response covers one transaction that inserts, reads, updates and deletes a row and commits a revision increment. The test checks visible data and committed revision counts. Crash recovery and a separately hosted backend need their own tests.</p>
+        <div class="bench-table" role="region" aria-label="Hemocortex-backed application rendering" tabindex="0">
+          <table><caption>Session-checked database-backed HTML</caption>
+            <thead><tr><th scope="col">Concurrency</th><th scope="col">Median throughput</th><th scope="col">Range (req/s)</th><th scope="col">Median p95</th><th scope="col">Median peak RSS</th></tr></thead>
+            <tbody>$ssr</tbody>
+          </table>
+        </div>
+        <div class="bench-table" role="region" aria-label="Transactional CRUD over HTTP" tabindex="0">
+          <table><caption>Authenticated CRUD transactions over HTTP</caption>
+            <thead><tr><th scope="col">Concurrency</th><th scope="col">Median throughput</th><th scope="col">Range (req/s)</th><th scope="col">Median p95</th><th scope="col">Median peak RSS</th></tr></thead>
+            <tbody>$crud</tbody>
+          </table>
+        </div>
+        <p><a href="https://github.com/VampiricHQ/vampiric.cloud/tree/main/benchmarks/web">Workload code, test method and raw results</a>.</p>
+      </details>
+      <details class="bench-study">
+        <summary>Local Hemocortex measurements · indexed lookup</summary>
+        <p>One client, 16,384 seeded rows, four repetitions. Embedded calls run inside the process. Server calls travel over loopback on the same workstation. These measurements count database operations. Both datasets fit comfortably in these memory limits. This tests access overhead with warm data. The full experiment also records filtering, paginated reads and transactional writes.</p>
+        <div class="bench-table" role="region" aria-label="Hemocortex lookups by memory limit" tabindex="0">
+          <table><caption>Database operations by local memory cap</caption>
+            <thead><tr><th scope="col">Memory cap and mode</th><th scope="col">Median throughput</th><th scope="col">Range (ops/s)</th><th scope="col">Median p95</th></tr></thead>
+            <tbody>$database</tbody>
+          </table>
+        </div>
+        <p><a href="https://github.com/VampiricHQ/vampiric.cloud/tree/main/benchmarks/database">Source, durability details and raw results</a>.</p>
+      </details>
+    """
+}

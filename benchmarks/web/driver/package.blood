@@ -1,0 +1,6 @@
+Package {
+    name: "web_driver"
+    version: "0.0.1"
+    entry: "web_driver.main"
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Stdio]
+}

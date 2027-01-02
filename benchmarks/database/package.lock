@@ -1,0 +1,44 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "hc_client"
+      url: "https://github.com/VampiricHQ/hemocortex.git"
+      version: "0.0.1"
+      commit: "92b16fa5a6c33ba66c06e47a98cea06ddc134889"
+      hash: "blake3:009ea464e73bdf8af227c104f3f97b100a2b53d1ff8e0e569ef7c245d32e32fb"
+      path: "client"
+      deps: ["sql"]
+      caps: [.Clock, .Net]
+    }
+    LockedDep {
+      name: "hc_server"
+      url: "https://github.com/VampiricHQ/hemocortex.git"
+      version: "0.0.1"
+      commit: "92b16fa5a6c33ba66c06e47a98cea06ddc134889"
+      hash: "blake3:4cb9d777089be34d5eb791ab310c252ab3fe19056461642c06d1594e812f86e9"
+      path: "server"
+      deps: ["hc_client", "hemocortex", "sql"]
+      caps: [.Clock, .Env, .Fs, .Net, .Process, .Stdio]
+    }
+    LockedDep {
+      name: "hemocortex"
+      url: "https://github.com/VampiricHQ/hemocortex.git"
+      version: "0.0.1"
+      commit: "92b16fa5a6c33ba66c06e47a98cea06ddc134889"
+      hash: "blake3:4e74d6ea5500f219b56f9171e9cc8cbb01d1d5b17f66bfe8a3697aa1f64830ff"
+      path: "engine"
+      deps: ["sql"]
+      caps: [.Clock, .Fs]
+    }
+    LockedDep {
+      name: "sql"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      hash: "blake3:2d376e9b7098bb51021edfa5004a341c19e4f44e659c80743fae0d1a02451b4d"
+      path: "pkg/sql"
+      caps: [.Clock]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+namespace web_driver
+
+@derive(Copy)
+priv struct Problem {}
+
+@derive(Copy)
+priv struct Shape { mib: u64, cores: u64 }
+
+priv fn shapes() -> Vec<Shape> {
+    [.{ mib: 512, cores: 1 }, .{ mib: 1024, cores: 1 }, .{ mib: 2048, cores: 1 },
+        .{ mib: 2048, cores: 2 }, .{ mib: 4096, cores: 2 }, .{ mib: 8192, cores: 4 }]
+}
+
+priv fn affinity(cores: u64) -> str {
+    match cores { 1 => "2", 2 => "2-3", 4 => "2-5", _ => "" }
+}
+
+priv const SESSION: str = "vamp_session=fieldnotes_benchmark_session_only_01"
+
+priv fn expected(route: str) -> (str, str) fails { Problem } {
+    match route {
+        "text" => ("text/plain", "Hello, World!"),
+        "json" => ("application/json", r#"{"message":"Hello, World!"}"#),
+        "ssr" | "full" => ("text/html", r#"<!doctype html><html lang="en"><head><title>Field notes</title></head><body><main><h1>Field notes</h1><p>Oak &amp; pine</p></main></body></html>"#),
+        "auth" => ("application/json", r#"{"id":7,"name":"Fern"}"#),
+        "crud" => ("text/plain", "committed"),
+        _ => fail Problem {},
+    }
+}
+
+priv fn authenticated(route: str) -> bool {
+    route == "auth" || route == "full" || route == "crud" || route == "count"
+}
+
+priv fn get_reply(port: u16, route: str, authorized: bool) -> (str, str)
+    needs { std.sys.Net } fails { std.sys.IoError, Problem } {
+    let fd = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .Some(.{ sec: 2, nsec: 0 }))?
+    defer std.sys.Net.close_quiet(move fd)
+    let auth = if authenticated(route) && authorized { "Cookie: $SESSION\r\n" } else { "" }
+    let method = if route == "crud" { "POST" } else { "GET" }
+    let write = if route == "crud" { "X-Fixture: commit\r\nContent-Length: 0\r\n" } else { "" }
+    let request = "$method /$route HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n$auth${write}Connection: close\r\n\r\n"
+    std.sys.Net.send(fd, request)?
+    let bytes = std.bytes.Bytes.new()
+    while bytes.len() < 8192 {
+        if std.sys.Net.recv_upto(fd, mut bytes, 8192)? == 0 { break }
+    }
+    let text = bytes.to_str() ?? fail Problem {}
+    let split = text.split_once("\r\n\r\n") ?? fail Problem {}
+    (split.before.clone(), split.after.clone())
+}
+
+priv fn check(port: u16, route: str, authorized: bool = true)
+    needs { std.sys.Net } fails { std.sys.IoError, Problem } {
+    let (head, response) = get_reply(port, route, authorized)?
+    if !authorized {
+        if !head.starts_with("HTTP/1.1 401 ") || !response.is_empty() { fail Problem {} }
+        return
+    }
+    let (media, body) = expected(route)?
+    if !head.starts_with("HTTP/1.1 200 ") || !head.contains("Content-Type: $media") ||
+        response != body { fail Problem {} }
+}
+
+priv fn revision(port: u16) -> u64 needs { std.sys.Net } fails { std.sys.IoError, Problem } {
+    let (head, response) = get_reply(port, "count", true)?
+    if !head.starts_with("HTTP/1.1 200 ") { fail Problem {} }
+    std.num.parse_u64(response) ?? fail Problem {}
+}
+
+@derive(std.Json)
+priv struct Measurement {
+    round: u64
+    memory_mib: u64
+    cpus: u64
+    reactors: u64
+    route: str
+    concurrency: u64
+    duration_s: f64
+    requests: u64
+    rps: f64
+    p50_ms: f64
+    p95_ms: f64
+    p99_ms: f64
+    errors: u64
+    timeouts: u64
+    bytes_per_response: u64
+    cpu_pct: f64
+    rss_kib: u64
+    peak_kib: u64
+    cold_ms: f64
+}
+
+priv fn stat(path: str, prefix: str) -> str needs { std.sys.Fs } fails { Problem } {
+    let raw = std.sys.Fs.read_text(path) ?? fail Problem {}
+    for line in raw.split("\n") {
+        let tail = line.strip_prefix(prefix) ?? continue
+        return tail.trim().clone()
+    }
+    fail Problem {}
+}
+
+priv fn scope_path(pid: u64, profile: Shape) -> str needs { std.sys.Fs } fails { Problem } {
+    let identity = stat("/proc/$pid/cgroup", "0::")?
+    if !identity.starts_with("/") || identity.contains("..") || !identity.ends_with(".scope") { fail Problem {} }
+    let root = "/sys/fs/cgroup$identity"
+    if stat("$root/memory.max", "")? != "${profile.mib * 1048576}" || stat("$root/memory.swap.max", "")? != "0" ||
+        stat("/proc/$pid/status", "Cpus_allowed_list:")? != affinity(profile.cores) { fail Problem {} }
+    root
+}
+
+priv fn ticks(scope_path: str) -> u64 needs { std.sys.Fs } fails { Problem } {
+    std.num.parse_u64(stat("$scope_path/cpu.stat", "usage_usec ")?) ?? fail Problem {}
+}
+
+priv fn memory(pid: u64, name: str) -> u64 needs { std.sys.Fs } fails { Problem } {
+    let text = stat("/proc/$pid/status", "$name:")?
+    std.num.parse_u64(text.strip_suffix(" kB") ?? fail Problem {}) ?? fail Problem {}
+}
+
+priv fn count(value: std.json.Value) -> u64 fails { Problem } {
+    let total = 0u64
+    match value {
+        .Object { values, .. } => {
+            for i in 0..values.len() { total += values[i].as_u64() ?? fail Problem {} }
+        },
+        _ => fail Problem {},
+    }
+    total
+}
+
+priv fn parse_metrics(raw: str, mut sample: Measurement) fails { Problem } {
+    let root = std.json.Value.parse(raw) ?? fail Problem {}
+    let summary = root.get("summary") ?? fail Problem {}
+    let metrics = root.get("metrics") ?? fail Problem {}
+    let latency = metrics.get("latency_ms") ?? fail Problem {}
+    let statuses = root.get("statusCodeDistribution") ?? fail Problem {}
+    let issues = root.get("errorDistribution") ?? fail Problem {}
+    let requests = statuses.get("200") ?? fail Problem {}
+    sample.requests = requests.as_u64() ?? fail Problem {}
+    let responses = count(statuses)?
+    if sample.requests == 0 || responses < sample.requests { fail Problem {} }
+    sample.errors = count(issues)? + (responses - sample.requests)
+    // Accept only runs with no transport or status errors. Any timeout
+    // would disqualify the run too. Keep the original tool output on disk.
+    if sample.errors != 0 { fail Problem {} }
+    let total = summary.get("total") ?? fail Problem {}
+    let bytes = summary.get("totalData") ?? fail Problem {}
+    let rate = summary.get("requestsPerSec") ?? fail Problem {}
+    let p50 = latency.get("p50") ?? fail Problem {}
+    let p95 = latency.get("p95") ?? fail Problem {}
+    let p99 = latency.get("p99") ?? fail Problem {}
+    sample.duration_s = total.as_f64() ?? fail Problem {}
+    sample.rps = rate.as_f64() ?? fail Problem {}
+    sample.p50_ms = p50.as_f64() ?? fail Problem {}
+    sample.p95_ms = p95.as_f64() ?? fail Problem {}
+    sample.p99_ms = p99.as_f64() ?? fail Problem {}
+    let received = bytes.as_u64() ?? fail Problem {}
+    if sample.duration_s <= 0.0 || sample.rps <= 0.0 || received != sample.requests * sample.bytes_per_response ||
+        sample.p50_ms < 0.0 || sample.p95_ms < sample.p50_ms || sample.p99_ms < sample.p95_ms { fail Problem {} }
+}

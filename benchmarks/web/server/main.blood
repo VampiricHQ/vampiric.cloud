@@ -1,0 +1,64 @@
+namespace web_fixture
+
+@derive(std.Json)
+priv struct Greeting { message: str }
+
+@derive(std.Json)
+priv struct Profile { id: i64, name: str }
+
+// A single public, synthetic benchmark identity. There is no credential
+// store, real account or external listener in this fixture.
+pub fn member(cookie: str) -> bool {
+    let handle = vamp_web.session_handle(cookie) ?? return false
+    let value = handle ?? return false
+    std.enc.hex_32(std.crypto.sha256(value)) == "95d3264ad848b843bc68717ee8f942d93c919647c448a80a8792799af942b991"
+}
+
+pub fn page(title: str, text: str) -> html.Html {
+    html"<!doctype html><html lang=\"en\"><head><title>$title</title></head><body><main><h1>$title</h1><p>$text</p></main></body></html>"
+}
+
+priv fn simple(id: u32, req: http.Request) -> http.Response {
+    if id == 1 { return http.Response.json(200, Greeting { message: "Hello, World!" }) }
+    if id == 2 { return http.Response.html(200, page("Field notes", "Oak & pine")) }
+    if id == 3 { return http.Response.text(200, "Hello, World!") }
+    if id == 4 {
+        if !member(req.header("Cookie") ?? "") { return http.Response.empty(401) }
+        return http.Response.json(200, Profile { id: 7, name: "Fern" })
+    }
+    http.Response.empty(404)
+}
+
+priv layer Routes: http.Exchange {
+    fn routes(mut router: http.RouterBuilder) fails { http.RouteConflict } {
+        router.add(.Get, "/json", 1)?
+        router.add(.Get, "/ssr", 2)?
+        router.add(.Get, "/text", 3)?
+        router.add(.Get, "/auth", 4)?
+    }
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        .Reply(simple(meta.route_id, req))
+    }
+}
+
+pub layer Runtime = {
+    std.sys.SystemProcess, std.sys.Signals.Live, std.sys.Net.Live, std.sys.Poll.Live,
+    std.sys.Clock.Live, std.sys.Random.Live, std.tasks.PoolTasks
+}
+
+@derive(cli.Command, Copy)
+priv struct Options {
+    reactors: u64
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let options = cli.parse<Options>(std.os.args()) ?? return 2
+    if options.reactors < 1 || options.reactors > 4 { return 2 }
+    provide { Runtime, Routes } {
+        let signals = std.sys.Signals.open([.Int, .Term])?
+        defer { let _ = try signals.close() }
+        let group = vamp_server.bind_reactors(.{ port: 0, drain_ms: 2000 }, options.reactors)?
+        group.serve(signals)?
+    }
+    0
+}

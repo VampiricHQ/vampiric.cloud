@@ -28,6 +28,12 @@ Hosting plans share Git builds, custom domains, HTTPS, release history and rollb
 
 You can already try **Hemocortex Studio**, the open-source database GUI. In a Vampiric project, run `vamp db studio` for local tables or `vamp db studio --backend` for a separate database with a data API. Neither browser demo connects to your database.
 
+## Roadmap
+
+- [x] Publish the five-service preview, transparent proposed prices and reproducible local performance data. Group thousands in performance tables and preserve the raw observations.
+- [ ] Validate cloud workload results on equivalent DigitalOcean configurations, then publish the environment, latency, error rates and variation alongside any new performance figures. See the [benchmark plan](benchmarks/README.md).
+- [ ] Validate service prices and allowances against observed operating costs before launch. Review Storage integrations and bundle proposals as the corresponding services are qualified.
+
 ## Build locally
 
 Use [Blood 0.0.30](https://github.com/anomalyco/blood/tree/v0.0.30) and [Vamp CLI 0.0.19](https://github.com/VampiricHQ/cli/releases/tag/v0.0.19) with the vendored Vampiric Web 0.0.19 modules. Follow the [installation guide](https://vampiric.dev/cli/#install), then run these commands from the repository root.

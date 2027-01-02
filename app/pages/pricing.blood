@@ -12,180 +12,260 @@ priv fn price_row(label: html.Html, price: u64, terms: str) -> html.Html {
     """
 }
 
-// On narrow screens each feature stacks into four labelled plan entries.
-priv fn builder_feature(feature: str, goal: str, webflow: html.Html, wix: html.Html, squarespace: html.Html) -> html.Html {
+// Work in whole cents. The seven prices also feed the plan selector, charts
+// and pairing examples, so the displayed markup changes with the plan.
+priv fn dollars(cents: u64) -> str {
+    let whole = cents / 100
+    let part = cents % 100
+    if part < 10 { "$whole.0$part" } else { "$whole.$part" }
+}
+
+// Keep the sign separate so a shortfall cannot wrap unsigned cents.
+priv fn difference(payment: u64, cost: u64) -> u64 {
+    if payment < cost { cost - payment } else { payment - cost }
+}
+
+priv fn markup_percent(payment: u64, cost: u64) -> str {
+    if cost == 0 { return "N/A" }
+    let tenths = (difference(payment, cost) * 1000 + cost / 2) / cost
+    let sign = if payment < cost && tenths > 0 { "−" } else { "" }
+    "$sign${tenths / 10}.${tenths % 10}%"
+}
+
+// One standalone subscription. Estimate each fee in USD cents, half up.
+// CA$0.30 at an illustrative CA$1.36 per US dollar is about US$0.22.
+@derive(Copy)
+priv struct StripeEstimate {
+    card: u64
+    billing: u64
+    tax: u64
+}
+
+priv fn stripe_estimate(cents: u64) -> StripeEstimate {
+    let fixed = (30u64 * 100 + 68) / 136
+    StripeEstimate {
+        card: fixed + (cents * 29 + 500) / 1000,
+        billing: (cents * 7 + 500) / 1000,
+        tax: (cents * 5 + 500) / 1000,
+    }
+}
+
+priv fn stripe_total(fees: StripeEstimate) -> u64 {
+    fees.card + fees.billing + fees.tax
+}
+
+priv fn share_row(plan: str, resources: str, price: u64, cost: u64) -> html.Html {
+    let payment = price * 100
+    let fees = stripe_estimate(payment)
+    let total = cost + stripe_total(fees)
+    let sign = if payment < cost { "−" } else { "" }
+    let net_sign = if payment < total { "−" } else { "" }
     html"""
       <tr>
-        <th scope="row">$feature</th>
-        <td><span aria-hidden="true">Vampiric · planned</span>$goal</td>
-        <td><span aria-hidden="true">Webflow</span>$webflow</td>
-        <td><span aria-hidden="true">Wix</span>$wix</td>
-        <td><span aria-hidden="true">Squarespace</span>$squarespace</td>
+        <th scope="row">$plan<small>$resources</small><small>Markup before Stripe $sign&#36;${dollars(difference(payment, cost))} (${markup_percent(payment, cost)})</small></th>
+        <td><span>You pay</span>&#36;${dollars(payment)}</td>
+        <td><span>DigitalOcean</span>&#36;${dollars(cost)}</td>
+        <td><span>Stripe</span><details class="fees">
+          <summary>&#36;${dollars(stripe_total(fees))}<span class="sr"> Stripe fees for $plan</span></summary>
+          <small>Card &#36;${dollars(fees.card)}</small>
+          <small>Billing &#36;${dollars(fees.billing)}</small>
+          <small>Tax Basic &#36;${dollars(fees.tax)}</small>
+        </details></td>
+        <td><span>Cloud keeps</span>$net_sign&#36;${dollars(difference(payment, total))}</td>
       </tr>
     """
 }
 
+priv fn breakdown(rows: html.Html) -> html.Html {
+    html"""
+      <div class="breakdown">
+        <table>
+          <caption>Where your monthly payment goes</caption>
+          <thead><tr><th scope="col">Plan and infrastructure</th><th scope="col">You pay</th><th scope="col">DigitalOcean</th><th scope="col">Stripe</th><th scope="col">Cloud keeps</th></tr></thead>
+          <tbody>$rows</tbody>
+        </table>
+        <p>Open a Stripe amount to see each fee. What we keep pays for support, development and other expenses. <a href="#costs">How we estimate costs</a></p>
+      </div>
+    """
+}
+
 priv fn pricing() -> html.Html {
-    let site = 19u64
-    let cms = 39u64
-    let webflow_basic = 25u64
-    let webflow_premium = 39u64
-    let wix_light = 24u64
-    let wix_core = 36u64
-    let squarespace_basic = 25u64
-    let squarespace_core = 39u64
-    let backend = 25u64
-    let storage = 10u64
+    let site = 5u64
+    let embedded = 9u64
+    let database = 25u64
+    let storage = 5u64
     let starter = 9u64
     let production = 19u64
-    let dedicated = 29u64
-    let server = 15u64
-    let example_vm = 12u64
-    let example_total = server + example_vm
+    let performance = 29u64
+    let pool = 1200u64 + 500u64
+    let shared = pool / 10
+    let starter_vm = 600u64
+    let five_cost = pool / 5 + starter_vm
+    let starter_fees = stripe_total(stripe_estimate(starter * 100))
+    let five_total = five_cost + starter_fees
+    let outcome = if starter * 100 < five_total { "short" } else { "left" }
+    let volume_gib = 10u64
+    let runtimes = html"""
+      ${share_row("Starter", "1 GiB, 1 vCPU Droplet · $6", starter, shared + starter_vm)}
+      ${share_row("Production", "2 GiB, 1 vCPU Droplet · $12", production, shared + 1200)}
+      ${share_row("Performance", "2 GiB, 2 vCPU Droplet · $18", performance, shared + 1800)}
+    """
     html"""
     <section id="pricing" class="wrap section pricing" aria-labelledby="pricing-title">
       <div class="kicker">@icon(night-cloud) Pricing preview</div>
-      <h2 id="pricing-title">Compare plans.</h2>
-      <p class="lead" id="price-note">Pick a plan to compare monthly prices in USD. Our prices and features are proposals and may change before launch.</p>
+      <h2 id="pricing-title">Fully Transparent Pricing</h2>
+      <p class="lead">At Vampiric.cloud, we’re trying something new. We’re a small team with families to support. Our prices need to keep the business going, and we want you to feel good about what you pay.</p>
+      <p class="lead">Here’s what we pay DigitalOcean and Stripe, what we mark up and what we keep. We may not be the cheapest. We hope our tools and the time they save you make it worth supporting a small business like ours.</p>
+      <p id="price-note">Compare monthly prices in USD before sales tax. Prices and features are proposals. Billing hasn’t started.</p>
       <fieldset class="plans" aria-describedby="price-note">
         <legend class="sr">Choose a proposed Vampiric Cloud plan</legend>
-        <input class="sr" type="radio" name="plan" id="plan-site" checked>
-        <label for="plan-site">Site <span>&#36;$site<small>/mo</small></span><small>Per site</small></label>
-        <input class="sr" type="radio" name="plan" id="plan-cms">
-        <label for="plan-cms">Site + CMS <span>&#36;$cms<small>/mo</small></span><small>Per site</small></label>
-        <input class="sr" type="radio" name="plan" id="plan-backend">
-        <label for="plan-backend">Backend <span>&#36;$backend<small>/mo</small></span><small>Per project</small></label>
-        <input class="sr" type="radio" name="plan" id="plan-storage">
-        <label for="plan-storage">Storage <span>&#36;$storage<small>/mo</small></span><small>Per project</small></label>
+        <input class="sr" type="radio" name="plan" id="plan-static" checked>
+        <label for="plan-static">Static site hosting <span>&#36;$site<small>/mo</small></span><small>Per site</small></label>
         <input class="sr" type="radio" name="plan" id="plan-hosting">
-        <label for="plan-hosting">Hosting <span><small class="from">From </small>&#36;$starter<small>/mo</small></span><small>Per app</small></label>
-        <input class="sr" type="radio" name="plan" id="plan-server">
-        <label for="plan-server">Your server <span>&#36;$server<small>/mo</small></span><small>+ cloud bill</small></label>
+        <label for="plan-hosting">Server hosting <span><small class="from">From </small>&#36;$starter<small>/mo</small></span><small>Per app</small></label>
+        <input class="sr" type="radio" name="plan" id="plan-embedded">
+        <label for="plan-embedded">Embedded DB <span>&#36;$embedded<small>/mo</small></span><small>Per project</small></label>
+        <input class="sr" type="radio" name="plan" id="plan-database">
+        <label for="plan-database">Server backend <span>&#36;$database<small>/mo</small></span><small>Per project</small></label>
+        <input class="sr" type="radio" name="plan" id="plan-storage">
+        <label for="plan-storage">Vampiric Storage <span>&#36;$storage<small>/mo</small></span><small>Standalone</small></label>
 
         <div class="comparisons" aria-live="polite">
-          <article class="compare-site">
+          <article class="compare-static">
+            ${breakdown(share_row("Static site hosting", "Shared routing and release storage", site, shared))}
             <div class="offer">
-              <h3>Vampiric Site</h3>
-              <p>Design in Canvas, publish on your domain and keep a copy you can host anywhere.</p>
+              <h3>Static site hosting</h3>
+              <p>Serve a finished build. A new release replaces the files visitors see. You can switch back to a previous build.</p>
               <ul>
-                <li>Responsive layouts, reusable sections and shared styles</li>
-                <li>Page titles, search descriptions and social previews</li>
-                <li>Hosted contact forms with a private inbox</li>
-                <li>Static export and rollback to a previous release</li>
+                <li>Git builds for Vampiric Web and Blood Web</li>
+                <li>Custom domain and automatic HTTPS</li>
+                <li>Versioned releases and rollback</li>
               </ul>
-              <p>Need collections or scheduled posts? Choose <strong>Site + CMS</strong>. Wix Light already includes a small CMS.</p>
+              <a class="learn" href="https://vampiric.dev/docs/static/">Build a static site locally <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
             </div>
-            <ul class="rates" aria-label="Monthly prices for a static site">
-              ${price_row(html"<span>Vampiric Site</span>", site, "Proposed per site with Canvas, a custom domain and 10 GiB of monthly delivery. Form limits are under review.")}
-              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Basic</a>", webflow_basic, "Per site with a visual builder, 300 static pages and 10 GB of bandwidth. $15/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.squarespace.com/pricing\">Squarespace Basic</a>", squarespace_basic, "Per site with blogging and two contributors. $19/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.wix.com/blog/wix-premium-plans\">Wix Light</a>", wix_light, "Per site with two collaborators and 2 GB of storage. $17/mo billed yearly.")}
+            <ul class="rates" aria-label="Monthly static hosting prices">
+              ${price_row(html"<span>Static site hosting</span>", site, "Proposed monthly price for one site, including hosting.")}
+              ${price_row(html"<a href=\"https://www.netlify.com/pricing/\">Netlify Free</a>", 0, "Includes a custom domain and a 300-credit monthly limit for deploys, bandwidth and other usage.")}
+              ${price_row(html"<a href=\"https://vercel.com/docs/plans/pro-plan\">Vercel Pro</a>", 20, "Monthly platform fee including $20 in usage credit. Extra developer seats and on-demand usage can raise the total.")}
+              ${price_row(html"<a href=\"https://aws.amazon.com/amplify/pricing/\">AWS Amplify Basic</a>", 0, "Up to 25 apps on the Basic plan. Hosting usage is limited across the plan.")}
+              ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 0, "Up to three static-only apps at no charge. Additional apps cost $3 each per month.")}
+              ${price_row(html"<a href=\"https://render.com/pricing\">Render Static Sites</a>", 0, "Static hosting starts free. Check workspace bandwidth and build allowances.")}
             </ul>
-            <details class="compare-details" open>
-              <summary>Compare Site features side by side</summary>
-              <table class="builder-features" aria-label="Site builder features by plan">
-                <thead><tr><th scope="col">Feature</th><th scope="col">Site · planned</th><th scope="col">Webflow Basic</th><th scope="col">Wix Light</th><th scope="col">Squarespace Basic</th></tr></thead>
+            <details class="compare-details">
+              <summary>Compare static hosting costs</summary>
+              <table aria-label="Static hosting billing units">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Billing unit</th><th scope="col">What to check</th></tr></thead>
                 <tbody>
-                  ${builder_feature("Monthly price", "Site · $site USD",
-                      html"Webflow Basic · $webflow_basic USD", html"Wix Light · $wix_light USD", html"Squarespace Basic · $squarespace_basic USD")}
-                  ${builder_feature("Design", "Start from a template. Reuse sections, colors and type styles.",
-                      html"<a href=\"https://help.webflow.com/hc/en-us/articles/41959932025235-Using-a-design-system-in-Webflow\">Components and variables</a> for shared styles.",
-                      html"Templates and a <a href=\"https://support.wix.com/en/article/wix-editor-working-with-elements\">drag-and-drop editor</a>.",
-                      html"Save and reuse <a href=\"https://support.squarespace.com/hc/en-us/articles/46489432825613-Save-and-reuse-page-sections\">copies of sections</a>.")}
-                  ${builder_feature("Mobile layouts", "Adjust spacing, columns and order by screen size.",
-                      html"Style layouts at <a href=\"https://help.webflow.com/hc/en-us/articles/33961300305811-Breakpoints-overview\">responsive breakpoints</a>.",
-                      html"Adjust an automatic layout in the <a href=\"https://support.wix.com/en/article/wix-editor-about-the-mobile-editor\">mobile editor</a>.",
-                      html"Arrange blocks separately for <a href=\"https://support.squarespace.com/hc/en-us/articles/46306741295757-Design-mobile-page-layouts-in-Fluid-Engine\">mobile and desktop</a>.")}
-                  ${builder_feature("SEO", "Set titles, descriptions, image alt text and social previews.",
-                      html"Edit <a href=\"https://help.webflow.com/hc/en-us/articles/33961237278611-Add-SEO-title-and-meta-description\">titles and descriptions</a> per page.",
-                      html"Edit <a href=\"https://support.wix.com/en/article/customizing-your-pages-seo-settings-in-the-seo-panel\">page metadata</a> and indexing settings.",
-                      html"Set <a href=\"https://support.squarespace.com/hc/en-us/articles/206016198-Add-SEO-descriptions-to-your-site-pages-and-products\">SEO descriptions</a> for pages and products.")}
-                  ${builder_feature("Forms", "Collect messages on the hosted site. Exports need a connected backend.",
-                      html"<a href=\"https://webflow.com/pricing\">Unlimited submissions</a> on hosted sites.",
-                      html"<a href=\"https://support.wix.com/en/article/wix-forms-upgrading-wix-forms\">Four lead forms</a>, up to ten fields each.",
-                      html"Collect submissions with <a href=\"https://support.squarespace.com/hc/en-us/articles/206566737-Form-blocks\">form blocks</a>.")}
-                  ${builder_feature("Content", "Static pages. Add Site + CMS for collections.",
-                      html"<a href=\"https://webflow.com/pricing\">300 static pages</a>. CMS requires Premium.",
-                      html"Up to <a href=\"https://support.wix.com/en/article/cms-understanding-collection-storage-limits-and-quotas\">1,500 CMS items</a>.",
-                      html"Pages and <a href=\"https://support.squarespace.com/hc/en-us/articles/206543727-Add-edit-and-publish-blog-posts\">blog posts</a>.")}
-                  ${builder_feature("Export", "Download HTML, CSS and assets with the plan.",
-                      html"<a href=\"https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code\">Code export</a> requires a paid Workspace.",
-                      html"The site runs on <a href=\"https://support.wix.com/en/article/exporting-or-embedding-your-wix-site-elsewhere\">Wix hosting</a>.",
-                      html"Export selected content as <a href=\"https://support.squarespace.com/hc/en-us/articles/206566687-Export-your-site-content\">WordPress XML</a>.")}
+                  <tr><th scope="row">Static site hosting · planned</th><td>&#36;$site per site per month.</td><td>Hosting works on its own. Add a database only if you need one.</td></tr>
+                  <tr><th scope="row">Netlify Free</th><td>One monthly credit allowance.</td><td>Production deploys, requests and bandwidth all use credits.</td></tr>
+                  <tr><th scope="row">Vercel Pro</th><td>Per team plus seats and usage.</td><td>Check whether the <a href="https://vercel.com/docs/plans/hobby">free Hobby plan</a> fits your project.</td></tr>
+                  <tr><th scope="row">AWS Amplify Basic</th><td>Several apps per plan.</td><td>Includes two environments per app with shared request and transfer limits.</td></tr>
+                  <tr><th scope="row">DigitalOcean App Platform</th><td>One app can include multiple static sites.</td><td>Running a web service changes the price.</td></tr>
+                  <tr><th scope="row">Render Static Sites</th><td>Static sites share workspace usage.</td><td>Check the <a href="https://render.com/docs/static-sites">static hosting guide</a> for build and deployment options.</td></tr>
                 </tbody>
               </table>
             </details>
           </article>
 
-          <article class="compare-cms">
-            <div class="offer">
-              <h3>Vampiric Site + CMS</h3>
-              <p>Design the layout once. Let clients update articles, portfolios and directories without editing the design.</p>
-              <ul>
-                <li>Everything in Site, plus linked collections and dynamic pages</li>
-                <li>Search, filters and SEO settings for each item</li>
-                <li>Editor roles, draft previews, revision history and scheduled publishing</li>
-                <li>CSV import and export for moving content</li>
+          <article class="compare-hosting">
+            ${breakdown(runtimes)}
+            <div class="hosting-plans">
+              <h3>Server hosting</h3>
+              <p>We plan to run each Blood app on its own Basic Droplet for one monthly price. Each VM uses shared CPU. The operating system uses part of the listed memory.</p>
+              <ul class="rates" aria-label="Proposed monthly prices per app for fully managed app hosting">
+                ${price_row(html"<span>Starter</span>", starter, "1 GiB and 1 shared vCPU for small apps and prototypes.")}
+                ${price_row(html"<span>Production</span>", production, "2 GiB and 1 shared vCPU for apps that need more memory.")}
+                ${price_row(html"<span>Performance</span>", performance, "2 GiB and 2 shared vCPUs for more concurrent work.")}
               </ul>
-              <p>The proposed price includes the site and its CMS. You won’t need a separate Backend plan for that site’s content.</p>
+              <div class="offer">
+                <h4>Planned for all three tiers</h4>
+                <ul>
+                  <li>Git deployments for Blood Web and Vampiric Web</li>
+                  <li>Custom domain, HTTPS and health checks</li>
+                  <li>Logs, restarts and rollback from the dashboard</li>
+                  <li>Automatic security updates for the host</li>
+                </ul>
+                <p>We’re evaluating 100 build minutes and 10 GiB of monthly delivery per app.</p>
+                <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+              </div>
             </div>
-            <ul class="rates" aria-label="Monthly prices for a site with CMS">
-              ${price_row(html"<span>Vampiric Site + CMS</span>", cms, "Proposed per site with one Hemocortex CMS. Collection, editor and traffic limits are under review.")}
-              ${price_row(html"<a href=\"https://webflow.com/blog/simplified-plans-and-updated-pricing-2026\">Webflow Premium</a>", webflow_premium, "Per site with 20,000 CMS items, 40 collections and 50 GB of bandwidth. $25/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.squarespace.com/pricing\">Squarespace Core</a>", squarespace_core, "Per site with unlimited contributors and custom code. $29/mo billed yearly.")}
-              ${price_row(html"<a href=\"https://www.wix.com/blog/wix-premium-plans\">Wix Core</a>", wix_core, "Per site with five collaborators, 4,000 CMS items and 50 GB of storage. $29/mo billed yearly.")}
-            </ul>
-            <p class="comparison-note">We chose both Core plans for larger teams. Squarespace Basic (&#36;25) already includes blogging and Wix Light (&#36;24) supports 1,500 CMS items.</p>
-            <details class="compare-details" open>
-              <summary>Compare Site + CMS features side by side</summary>
-              <table class="builder-features" aria-label="CMS features by plan">
-                <thead><tr><th scope="col">Feature</th><th scope="col">Site + CMS · planned</th><th scope="col">Webflow Premium</th><th scope="col">Wix Core</th><th scope="col">Squarespace Core</th></tr></thead>
+            <div class="hosting-peers">
+              <h4>Other managed services</h4>
+              <p>Compare the memory, transfer and billing unit for each monthly rate.</p>
+              <ul class="rates" aria-label="Other managed app hosting prices and monthly minimums">
+                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Basic</a>", 7, "One always-on dyno with 0.5 GB of RAM.")}
+                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Standard-2X</a>", 50, "One 1 GB dyno with scaling and metrics.")}
+                ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 10, "One fixed 1 GiB instance with shared CPU and 100 GiB of transfer.")}
+                ${price_row(html"<a href=\"https://aws.amazon.com/lightsail/pricing/\">AWS Lightsail Nano</a>", 7, "One container service node with 512 MB of RAM and 0.25 shared vCPU.")}
+                ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Pro</a>", 20, "Monthly minimum with $20 of usage included. Compute and network usage can raise the bill. Hobby starts at $5.")}
+                ${price_row(html"<a href=\"https://render.com/pricing\">Render 512 MB</a>", 7, "Per paid web service with 512 MB of RAM and 0.5 CPU. A 2 GB instance costs $25. Workspace and usage fees may apply.")}
+              </ul>
+            </div>
+            <details class="compare-details">
+              <summary>Compare managed runtimes and billing</summary>
+              <table aria-label="App hosting features">
+                <thead><tr><th scope="col">Plan</th><th scope="col">How the app runs</th><th scope="col">What you pay for</th></tr></thead>
                 <tbody>
-                  ${builder_feature("Monthly price", "Site + CMS · $cms USD",
-                      html"Webflow Premium · $webflow_premium USD", html"Wix Core · $wix_core USD", html"Squarespace Core · $squarespace_core USD")}
-                  ${builder_feature("Collections", "Link authors, articles and topics. Capacity is under review.",
-                      html"<a href=\"https://webflow.com/pricing\">40 collections</a> and 20,000 items.",
-                      html"Up to <a href=\"https://support.wix.com/en/article/cms-understanding-collection-storage-limits-and-quotas\">4,000 CMS items</a>.",
-                      html"Organize blog posts with <a href=\"https://support.squarespace.com/hc/en-us/articles/205814438-Categories-and-tags\">categories and tags</a>.")}
-                  ${builder_feature("Page templates", "Build a list and a detail page with SEO fields for each item.",
-                      html"Design <a href=\"https://help.webflow.com/hc/en-us/articles/33961277976467-Structure-and-style-Collection-pages\">Collection pages</a> with shared layouts.",
-                      html"Create <a href=\"https://support.wix.com/en/article/cms-about-dynamic-pages\">dynamic pages</a> with <a href=\"https://support.wix.com/en/article/working-with-seo-settings-for-dynamic-pages\">SEO patterns</a>.",
-                      html"Choose a <a href=\"https://support.squarespace.com/hc/en-us/articles/10340364951181-Styling-blog-pages-on-version-7-1\">blog layout</a> and style individual posts.")}
-                  ${builder_feature("Publishing", "Preview drafts in Canvas, compare revisions and schedule approved posts.",
-                      html"Save drafts and <a href=\"https://help.webflow.com/hc/en-us/articles/33961272476563-Scheduled-publishing\">schedule new items</a>.",
-                      html"Use drafts and <a href=\"https://support.wix.com/en/article/cms-controlling-live-site-item-visibility-from-your-collection\">schedule item visibility</a>.",
-                      html"Save drafts and <a href=\"https://support.squarespace.com/hc/en-us/articles/206566677-Scheduling-blog-posts\">schedule blog posts</a>.")}
-                  ${builder_feature("Team access", "Give clients editing rights while protecting layouts and publishing controls.",
-                      html"Team roles depend on the <a href=\"https://help.webflow.com/hc/en-us/articles/33961218263059-Choose-a-Workspace-plan\">Workspace plan</a>.",
-                      html"Five collaborators with <a href=\"https://support.wix.com/en/article/roles-permissions-information-for-site-collaborators\">assigned roles</a>.",
-                      html"Invite <a href=\"https://support.squarespace.com/hc/en-us/articles/206536797-Choose-the-right-Squarespace-plan\">unlimited contributors</a>.")}
-                  ${builder_feature("Site search", "Search published pages and filter collections by topic.",
-                      html"Premium includes <a href=\"https://webflow.com/pricing\">site search</a>.",
-                      html"Add the <a href=\"https://support.wix.com/en/article/adding-and-setting-up-wix-site-search\">Wix Site Search app</a>.",
-                      html"Use the <a href=\"https://support.squarespace.com/hc/en-us/articles/206220798-Your-built-in-search-page\">built-in search page</a>.")}
-                  ${builder_feature("Content export", "Download collection CSVs and a static copy of the approved site.",
-                      html"Export <a href=\"https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code\">CMS data as CSV</a> separately from site code.",
-                      html"Export <a href=\"https://support.wix.com/en/article/cms-formerly-content-manager-exporting-content-from-your-collection\">collections as CSV</a>. Site design stays on Wix.",
-                      html"Export one blog and selected pages as <a href=\"https://support.squarespace.com/hc/en-us/articles/206566687-Export-your-site-content\">WordPress XML</a>.")}
+                  <tr><th scope="row">Starter · planned</th><td>1 GiB VM with 1 shared vCPU.</td><td>&#36;$starter per app per month, including hosting.</td></tr>
+                  <tr><th scope="row">Production · planned</th><td>2 GiB VM with 1 shared vCPU.</td><td>&#36;$production per app per month, including hosting.</td></tr>
+                  <tr><th scope="row">Performance · planned</th><td>2 GiB VM with 2 shared vCPUs.</td><td>&#36;$performance per app per month, including hosting.</td></tr>
+                  <tr><th scope="row">Heroku Basic / Standard-2X</th><td>Always-on dynos. Standard adds scaling, metrics and optional <a href="https://devcenter.heroku.com/articles/preboot">preboot</a>.</td><td>Each dyno has its own rate. Running more instances increases the cost.</td></tr>
+                  <tr><th scope="row">DigitalOcean App Platform</th><td>Run a managed web service with configurable <a href="https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/">health checks</a>.</td><td>The &#36;10 size runs one instance. A scalable 1 GiB instance starts at &#36;12.</td></tr>
+                  <tr><th scope="row">AWS Lightsail Nano</th><td>Deploy a container image to a managed service.</td><td>The monthly rate applies per node. Extra nodes and databases cost more.</td></tr>
+                  <tr><th scope="row">Railway Pro</th><td>Run continuously or let an idle service sleep. Set <a href="https://docs.railway.com/pricing/cost-control">spending limits</a>.</td><td>CPU, RAM and outbound traffic count toward the plan minimum.</td></tr>
+                  <tr><th scope="row">Render 512 MB</th><td>Run a web service from Git or a container image. Test changes with <a href="https://render.com/docs/service-previews">service previews</a>.</td><td>Each instance and preview uses billable compute. Workspace and bandwidth fees can add to the total.</td></tr>
                 </tbody>
               </table>
             </details>
           </article>
 
-          <article class="compare-backend">
+          <article class="compare-embedded">
+            ${breakdown(share_row("Embedded DB", "5 GiB Standard volume · $0.50", embedded, shared + 5 * volume_gib))}
             <div class="offer">
-              <h3>Vampiric Backend</h3>
-              <p>Connect a website and a mobile app to the same Hemocortex database, even if you host them elsewhere.</p>
+              <h3>Embedded DB</h3>
+              <p>Publish product descriptions or articles from Hemocortex Studio. Apps read the latest published snapshot. Drafts stay private.</p>
               <ul>
-                <li>Manage tables in Hemocortex Studio</li>
-                <li>Share sign-in and control access by project</li>
-                <li>Use a REST API from any frontend</li>
+                <li>Only authorized Studio users can write</li>
+                <li>Read-only snapshots for sites and apps</li>
+                <li>Schema tools, exports and backups</li>
               </ul>
-              <a class="learn" href="#database">Try the Backend demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a class="learn" href="#database">Try editing sample data <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
             </div>
-            <ul class="rates" aria-label="Monthly prices for a backend">
-              ${price_row(html"<span>Vampiric Backend</span>", backend, "Proposed per project with one Hemocortex environment and a 1 GiB database journal.")}
-              ${price_row(html"<a href=\"https://supabase.com/pricing\">Supabase Pro</a>", 25, "Per organization with $10 in compute credit, 8 GB of database disk per project and 100 GB of file storage.")}
+            <ul class="rates" aria-label="Monthly prices for editor-managed content">
+              ${price_row(html"<span>Embedded DB</span>", embedded, "Proposed per project. Cloud hosting is optional.")}
+              ${price_row(html"<a href=\"https://www.sanity.io/pricing\">Sanity Free</a>", 0, "A content platform with up to 20 seats on its free plan.")}
+              ${price_row(html"<a href=\"https://www.sanity.io/pricing\">Sanity Growth</a>", 15, "Per seat each month. Three paid seats cost $45 before additional usage.")}
+            </ul>
+            <details class="compare-details">
+              <summary>Compare content workflows and billing</summary>
+              <table aria-label="Editing and publishing options">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Who edits</th><th scope="col">Billing unit</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Embedded DB · planned</th><td>Authorized editors write in Studio. Apps read published data.</td><td>&#36;$embedded per project per month.</td></tr>
+                  <tr><th scope="row">Sanity Free</th><td>Up to 20 seats.</td><td>No base fee within the free plan limits.</td></tr>
+                  <tr><th scope="row">Sanity Growth</th><td>Up to 50 seats.</td><td>Per paid seat, plus any extra usage.</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </article>
+
+          <article class="compare-database">
+            ${breakdown(share_row("Server backend", "2 GiB Droplet · $12 + 20 GiB Standard volume · $2", database, shared + 1200 + 20 * volume_gib))}
+            <div class="offer">
+              <h3>Server backend</h3>
+              <p>Our database plan would let you share one relational database across web and mobile apps, even if you host them elsewhere.</p>
+              <ul>
+                <li>App authentication and access policies</li>
+                <li>Read and write through the REST API</li>
+                <li>Hemocortex Studio, exports and backups</li>
+                <li>Server provisioning and security updates</li>
+              </ul>
+              <a class="learn" href="#database">Try the database demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+            <ul class="rates" aria-label="Monthly prices for managed databases">
+              ${price_row(html"<span>Server backend</span>", database, "Proposed per project with one Hemocortex database. Usage limits are under review.")}
+              ${price_row(html"<a href=\"https://supabase.com/pricing\">Supabase Pro</a>", 25, "Per organization with $10 in compute credit and 8 GB of database disk per project.")}
+              ${price_row(html"<a href=\"https://aws.amazon.com/amplify/pricing/\">AWS Amplify Pro</a>", 20, "Bundled hosting and backend plan with managed PostgreSQL, authentication and a data API. Optional overages cost extra.")}
               ${price_row(html"<a href=\"https://firebase.google.com/pricing\">Firebase Spark</a>", 0, "Firestore Standard includes 1 GiB of storage, 50,000 document reads per day and 20,000 writes per day.")}
               <li>
                 <div class="rate"><a href="https://cloud.google.com/firestore/pricing">Firebase Blaze</a> <strong>Metered</strong></div>
@@ -199,11 +279,12 @@ priv fn pricing() -> html.Html {
             </ul>
             <details class="compare-details">
               <summary>Compare database access and APIs</summary>
-              <table aria-label="Backend features">
+              <table aria-label="Managed database features">
                 <thead><tr><th scope="col">Plan</th><th scope="col">Data access</th><th scope="col">Project scope</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Backend · planned</th><td>Hemocortex Studio, REST API and app sign-in.</td><td>Several apps can share a single backend. Standalone buckets use Storage.</td></tr>
+                  <tr><th scope="row">Server backend · planned</th><td>Hemocortex Studio, REST API and app sign-in.</td><td>Several apps can share one database. App hosting is optional.</td></tr>
                   <tr><th scope="row">Supabase Pro</th><td>Postgres, <a href="https://supabase.com/docs/guides/api">generated REST API</a> and Auth.</td><td>The compute credit covers one Micro instance. <a href="https://supabase.com/docs/guides/platform/billing-faq">Additional projects</a> start around &#36;10/mo.</td></tr>
+                  <tr><th scope="row">AWS Amplify Pro</th><td>Serverless PostgreSQL, authentication and a data API.</td><td>Apps and backends share a plan with separate compute and database allowances.</td></tr>
                   <tr><th scope="row">Firebase Spark / Blaze</th><td><a href="https://firebase.google.com/docs/firestore">Firestore</a> syncs documents in real time across web and mobile apps.</td><td>One database per project gets the <a href="https://firebase.google.com/docs/firestore/pricing">free quota</a>. Blaze lets you pay for additional usage.</td></tr>
                   <tr><th scope="row">Neon Launch</th><td>Connect to Postgres and create isolated <a href="https://neon.com/docs/introduction/branching">database branches</a> for testing.</td><td>Compute can <a href="https://neon.com/docs/introduction/scale-to-zero">pause when idle</a>. Stored data is still billed.</td></tr>
                   <tr><th scope="row">Convex Professional</th><td>Use backend functions and <a href="https://docs.convex.dev/functions/query-functions">reactive queries</a> to keep clients in sync.</td><td>Team members share usage allowances. Adding developers increases the monthly fee.</td></tr>
@@ -213,129 +294,71 @@ priv fn pricing() -> html.Html {
           </article>
 
           <article class="compare-storage">
+            ${breakdown(share_row("Vampiric Storage", "Shared routing and private Spaces storage", storage, shared))}
             <div class="offer">
               <h3>Vampiric Storage</h3>
-              <p>Give an app a private place for uploads without moving its backend or buying app hosting.</p>
+              <p>Keep product photos, fonts and downloads available when you deploy a new version of your site. We plan to manage the files for you on DigitalOcean Spaces.</p>
               <ul>
-                <li>Private buckets and a file API</li>
-                <li>Expiring links for sharing downloads</li>
-                <li>Restore a file version or export your data</li>
+                <li>Asset delivery for any stack or hosting provider</li>
+                <li>Files managed separately from app releases</li>
+                <li>Storage and transfer usage tracking</li>
               </ul>
-              <p>Compare the total bill for your usage. Existing team plans may already cover your files.</p>
+              <p>No Cloud hosting or database plan required. Optional add-on for Cloud projects. Launch timing, add-on pricing and overage rates are still under review.</p>
             </div>
-            <ul class="rates" aria-label="Monthly plans that include or offer file storage">
-              ${price_row(html"<span>Vampiric Storage</span>", storage, "Proposed per project with 50 GiB stored and 50 GiB of outbound transfer.")}
-              ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Hobby</a>", 5, "Monthly plan minimum, including $5 of usage. Buckets cost $0.015/GB-month with free bucket egress.")}
-              ${price_row(html"<a href=\"https://vercel.com/docs/vercel-blob/usage-and-pricing\">Vercel Blob on Pro</a>", 20, "Pro team fee with usage credit. Blob storage starts at $0.023/GB-month. Operations and delivery are metered.")}
-              ${price_row(html"<a href=\"https://supabase.com/pricing\">Supabase Pro</a>", 25, "Organization plan including 100 GB of file storage alongside the database.")}
-            </ul>
-            <details class="compare-details">
-              <summary>Compare private files and delivery</summary>
-              <table aria-label="File storage features">
-                <thead><tr><th scope="col">Plan</th><th scope="col">Private access</th><th scope="col">Download costs</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Storage · planned</th><td>Project permissions and expiring links.</td><td>50 GiB per month included. Further usage limits are under review.</td></tr>
-                  <tr><th scope="row">Railway Hobby</th><td><a href="https://docs.railway.com/storage-buckets">Private S3-compatible buckets</a> with signed links.</td><td>Direct bucket downloads are free. Proxying through an app can incur network charges.</td></tr>
-                  <tr><th scope="row">Vercel Blob on Pro</th><td>Your application authorizes <a href="https://vercel.com/docs/vercel-blob/private-storage">private reads</a>.</td><td>Charges depend on requests, caching and the delivery path.</td></tr>
-                  <tr><th scope="row">Supabase Pro</th><td>Access policies and <a href="https://supabase.com/docs/guides/storage/serving/downloads">signed links</a>.</td><td>250 GB of egress and 250 GB of cached egress across the plan.</td></tr>
-                </tbody>
-              </table>
-            </details>
-          </article>
-
-          <article class="compare-hosting">
-            <div class="hosting-plans">
-              <h3>Vampiric Hosting</h3>
-              <p>We manage the infrastructure. You pay one monthly price per Blood app.</p>
-              <ul class="rates" aria-label="Proposed monthly prices per app for fully managed app hosting">
-                ${price_row(html"<span>Starter</span>", starter, "512 MiB on a shared host for small apps and prototypes.")}
-                ${price_row(html"<span>Production</span>", production, "1 GiB on a shared host for apps that need more memory.")}
-                ${price_row(html"<span>Dedicated</span>", dedicated, "A separate 1 GiB virtual machine for one app. The operating system uses part of that memory.")}
-              </ul>
-              <div class="offer">
-                <h4>Included in all three tiers</h4>
-                <ul>
-                  <li>Git deployments for Blood Web and Vampiric Web</li>
-                  <li>Custom domain, HTTPS and health checks</li>
-                  <li>Logs, restarts and rollback from the dashboard or Vamp CLI</li>
-                  <li>100 build minutes and 10 GiB of monthly delivery</li>
-                </ul>
-                <p>Already have a cloud account? Choose <strong>Your server</strong> for &#36;$server per server per month plus your provider’s bill. Multiple apps can share one server.</p>
-                <a class="learn" href="#demo">Try the Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
-              </div>
-            </div>
-            <div class="hosting-peers">
-              <h4>Other managed services</h4>
-              <p>Compare the memory, transfer and billing unit for each monthly rate.</p>
-              <ul class="rates" aria-label="Other managed app hosting prices and monthly minimums">
-                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Basic</a>", 7, "One always-on dyno with 0.5 GB of RAM.")}
-                ${price_row(html"<a href=\"https://www.heroku.com/pricing/\">Heroku Standard-2X</a>", 50, "One 1 GB dyno with scaling and metrics.")}
-                ${price_row(html"<a href=\"https://docs.digitalocean.com/products/app-platform/details/pricing/\">DigitalOcean App Platform</a>", 10, "One fixed 1 GiB instance with shared CPU and 100 GiB of transfer.")}
-                ${price_row(html"<a href=\"https://aws.amazon.com/lightsail/pricing/\">AWS Lightsail Containers</a>", 10, "Per Micro node with 1 GB of RAM and 0.25 shared vCPU. Includes 500 GB of transfer per service.")}
-                ${price_row(html"<a href=\"https://railway.com/pricing\">Railway Pro</a>", 20, "Monthly minimum with $20 of usage included. Compute and network usage can raise the bill. Hobby starts at $5.")}
-                ${price_row(html"<a href=\"https://render.com/pricing\">Render Starter</a>", 7, "Per web service with 512 MB of RAM and 0.5 CPU. Standard costs $25 for 2 GB. Workspace and usage fees may apply.")}
-              </ul>
-            </div>
-            <details class="compare-details">
-              <summary>Compare managed runtimes and billing</summary>
-              <table aria-label="App hosting features">
-                <thead><tr><th scope="col">Plan</th><th scope="col">How the app runs</th><th scope="col">What you pay for</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Starter · planned</th><td>512 MiB on shared infrastructure.</td><td>&#36;$starter per app per month, including hosting.</td></tr>
-                  <tr><th scope="row">Production · planned</th><td>1 GiB on shared infrastructure.</td><td>&#36;$production per app per month, including hosting.</td></tr>
-                  <tr><th scope="row">Dedicated · planned</th><td>One app on its own 1 GiB VM, including the operating system.</td><td>&#36;$dedicated per app per month, including the VM.</td></tr>
-                  <tr><th scope="row">Heroku Basic / Standard-2X</th><td>Always-on dynos. Standard adds scaling, metrics and optional <a href="https://devcenter.heroku.com/articles/preboot">preboot</a>.</td><td>Each dyno has its own rate. Running more instances increases the cost.</td></tr>
-                  <tr><th scope="row">DigitalOcean App Platform</th><td>Run a managed web service with configurable <a href="https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/">health checks</a>.</td><td>The &#36;10 size runs one instance. A scalable 1 GiB instance starts at &#36;12.</td></tr>
-                  <tr><th scope="row">AWS Lightsail Containers</th><td>Deploy a container image and <a href="https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployment-versions.html">reuse a previous deployment</a>.</td><td>Node size and count set the base bill. Nodes share the service’s transfer allowance.</td></tr>
-                  <tr><th scope="row">Railway Pro</th><td>Run continuously or let an idle service sleep. Set <a href="https://docs.railway.com/pricing/cost-control">spending limits</a>.</td><td>CPU, RAM and outbound traffic count toward the plan minimum.</td></tr>
-                  <tr><th scope="row">Render Starter</th><td>Run an always-on web service from Git or a container image. Test changes with <a href="https://render.com/docs/service-previews">service previews</a>.</td><td>Each <a href="https://render.com/articles/render-vs-railway">instance</a> and preview uses billable compute. Workspace and bandwidth fees can add to the total.</td></tr>
-                </tbody>
-              </table>
-            </details>
-            <aside class="references" aria-labelledby="other-hosting">
-              <h4 id="other-hosting">Other ways to run an app</h4>
-              <p><a href="https://docs.fly.io/reference/fly-launch">Fly.io</a> deploys to Machines you size. One 1 GB shared Machine in Ashburn costs <a href="https://docs.fly.io/about/pricing">&#36;6.70 for 30 days</a> before volumes and transfer.</p>
-              <p><a href="https://hatchbox.io/pricing">Hatchbox</a> charges &#36;15 per server per month for management, including <a href="https://hatchbox.io/dpa">firewalls, SSH hardening and security updates</a>. You pay for the server separately.</p>
-            </aside>
-          </article>
-
-          <article class="compare-server">
-            <div class="offer">
-              <h3>Bring your own server</h3>
-              <p>Run multiple Blood apps on one server in your AWS or DigitalOcean account. Pay Vampiric <strong>&#36;$server per server</strong> each month, with no per-app fee.</p>
-              <ul>
-                <li>Security updates, firewall management and automatic HTTPS certificate renewal</li>
-                <li>Git deployments with health checks and rollback</li>
-                <li>Per-app logs and restarts in the dashboard and Vamp CLI</li>
-              </ul>
-              <p>Your apps share the server’s CPU, memory and disk. You pay your cloud provider directly for the server and any extras.</p>
-            </div>
-            <ul class="rates" aria-label="Monthly management fees per server, excluding infrastructure">
-              ${price_row(html"<span>Vampiric · Your server</span>", server, "Proposed monthly fee for managing one server. Your cloud provider bills you separately.")}
-              ${price_row(html"<a href=\"https://hatchbox.io/pricing\">Hatchbox</a>", 15, "Per managed server with unlimited apps and team members. Cloud infrastructure costs extra.")}
-              <li class="server-example">
-                <h4>Example with three apps</h4>
-                <p>&#36;$server for management + &#36;$example_vm for the server</p>
-                <strong>&#36;$example_total/month total</strong>
-                <p>That’s &#36;${example_total / 3} per app if all three fit on one server. This example uses a 2 GiB <a href="https://www.digitalocean.com/pricing/droplets">DigitalOcean Basic server</a> and excludes extras such as backups and excess traffic.</p>
+            <ul class="rates" aria-label="Monthly web asset storage prices">
+              ${price_row(html"<span>Vampiric Storage</span>", storage, "Proposed standalone plan with 25 GiB of assets and 100 GiB of outbound transfer per month.")}
+              ${price_row(html"<a href=\"https://docs.digitalocean.com/products/spaces/details/pricing/\">DigitalOcean Spaces</a>", 5, "A direct Standard subscription includes 250 GiB of storage and 1,024 GiB of outbound transfer across buckets.")}
+              <li>
+                <div class="rate"><a href="https://developers.cloudflare.com/r2/pricing/">Cloudflare R2 Standard</a> <strong>Metered</strong></div>
+                <p>New pay-as-you-go subscriptions pay &#36;0.0185 per GB-month above the free allowance. Operations can cost extra. Internet egress is free.</p>
+              </li>
+              <li>
+                <div class="rate"><a href="https://aws.amazon.com/s3/pricing/">Amazon S3 Standard</a> <strong>Metered</strong></div>
+                <p>No monthly minimum. Region, bytes stored, requests and data transfer determine your bill.</p>
               </li>
             </ul>
-            <details class="compare-details" open>
-              <summary>Compare server management options</summary>
-              <table aria-label="Server management and hosting fees">
-                <thead><tr><th scope="col">Plan</th><th scope="col">What’s managed</th><th scope="col">What you pay</th></tr></thead>
+            <details class="compare-details">
+              <summary>Compare storage and delivery costs</summary>
+              <table aria-label="Web asset storage and outbound transfer">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Storage</th><th scope="col">Delivery and usage</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Your server · planned</th><td>We manage the server and deploy your Blood apps in your cloud account.</td><td>&#36;$server for one server or &#36;${server * 2} for two each month, plus your cloud bill.</td></tr>
-                  <tr><th scope="row">Hatchbox</th><td>Server setup, <a href="https://hatchbox.io/dpa">security updates</a> and app deployments in your account.</td><td>&#36;15 per server each month plus your cloud bill.</td></tr>
-                  <tr><th scope="row">Hosting · planned</th><td>We provide shared infrastructure for Starter and Production, or a separate VM for Dedicated.</td><td>&#36;$starter, &#36;$production or &#36;$dedicated per app each month, including hosting. No separate cloud account required.</td></tr>
+                  <tr><th scope="row">Vampiric Storage · planned</th><td>25 GiB for &#36;$storage per month as a standalone service.</td><td>100 GiB of monthly outbound transfer included. Extra usage rates are under review.</td></tr>
+                  <tr><th scope="row">DigitalOcean Spaces</th><td>250 GiB shared across buckets. Extra storage costs &#36;0.02 per GiB-month.</td><td>1,024 GiB of outbound transfer included, then &#36;0.01 per GiB.</td></tr>
+                  <tr><th scope="row">Cloudflare R2 Standard</th><td>10 GB-month of free storage each month.</td><td>Free internet egress. The monthly free tier covers one million Class A and ten million Class B operations.</td></tr>
+                  <tr><th scope="row">Amazon S3 Standard</th><td>Pay for storage in your chosen region.</td><td>Check request charges and data transfer to each destination.</td></tr>
                 </tbody>
               </table>
             </details>
           </article>
         </div>
       </fieldset>
-      <p class="sources"><strong>Freelancer referrals</strong> · We plan to offer recurring rewards only on Site and Site + CMS subscriptions. Backend, Hosting and Storage won’t earn rewards, even on the same invoice.</p>
-      <p class="sources">Competitor prices checked January 1, 2027. Follow each plan link for current terms. Billing units, features and usage charges vary.</p>
+      <aside class="costs" id="costs" aria-labelledby="costs-title">
+        <h3 id="costs-title">How we estimate costs</h3>
+        <div>
+          <h4>What we run</h4>
+          <p>We plan to own and manage the DigitalOcean infrastructure in <a href="https://docs.digitalocean.com/platform/regional-availability/">Toronto, Canada (TOR1)</a>. You pay us directly for the service. You won’t need a DigitalOcean account. We’d ask for your consent before storing recovery copies in another region.</p>
+        </div>
+        <div>
+          <h4>What we share</h4>
+          <p>A 2 GiB <a href="https://www.digitalocean.com/pricing/droplets">Basic Droplet</a> for routing and management costs &#36;12. Private <a href="https://docs.digitalocean.com/products/spaces/details/pricing/">Spaces Standard</a> costs &#36;5 for 250 GiB and 1,024 GiB of monthly outbound transfer. With ten paid services, that’s <strong>&#36;17 ÷ 10 = &#36;${dollars(shared)} each</strong>.</p>
+        </div>
+        <div>
+          <h4>What we keep</h4>
+          <p>Servers add a VM and databases add <a href="https://docs.digitalocean.com/products/volumes/details/pricing/">Standard volumes</a> at &#36;0.10 per GiB-month. We show the markup as a percentage of our DigitalOcean cost. Subtract Stripe fees from that dollar markup to see what’s left. Build workers, extra transfer, backup growth, support and taxes still come out of it.</p>
+        </div>
+        <div class="stripe-model">
+          <h4>What Stripe takes</h4>
+          <p>For one monthly payment on a Canadian card, we estimate <a href="https://stripe.com/en-ca/payments/pricing">card processing at 2.9% + CA&#36;0.30</a>, <a href="https://stripe.com/en-ca/billing/subscriptions/pricing">Stripe Billing at 0.7%</a> and <a href="https://stripe.com/en-ca/tax/pricing">Tax Basic at 0.5%</a> where we’re registered to collect tax. Tax Basic pays for calculating tax. We collect any applicable sales tax separately for the tax authority.</p>
+          <p>We assume a Canadian dollar payment and settlement. We show USD estimates at an illustrative CA&#36;1.36 per US&#36;1, rounding each fee to cents. International cards can add 0.8% and currency conversion can add 2%. Sales tax and combining services on one invoice can also change the fees.</p>
+        </div>
+        <p class="occupancy">With only five paid services, the shared costs rise to &#36;${dollars(pool / 5)} each. For Starter we’d pay <strong>&#36;${dollars(five_cost)} for DigitalOcean</strong> and &#36;${dollars(starter_fees)} for Stripe. At &#36;$starter that leaves us &#36;${dollars(difference(starter * 100, five_total))} $outcome before support. Your price wouldn’t change automatically.</p>
+      </aside>
+      <aside class="pairings" aria-label="Example monthly totals at proposed prices">
+        <div><h3>Product catalog</h3><p>Static site hosting + Embedded DB</p><strong>&#36;${site + embedded}/mo</strong></div>
+        <div><h3>Interactive web app</h3><p>Static site hosting + Server backend</p><strong>&#36;${site + database}/mo</strong></div>
+        <div><h3>Full-stack app</h3><p>Starter server hosting + Server backend</p><strong>&#36;${starter + database}/mo</strong></div>
+      </aside>
+      <p class="sources">Competitor prices checked January 1, 2027. Follow each plan link for current terms. Billing units, features and usage charges vary. Our estimates use monthly list prices and assumed utilization. Actual costs may differ.</p>
     </section>
     """
 }

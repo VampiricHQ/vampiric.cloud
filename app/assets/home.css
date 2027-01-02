@@ -68,6 +68,8 @@ nav { gap: clamp(22px, 3vw, 50px); margin-left: auto }
 h1 { font-size: clamp(45px, 5.15vw, 83px); -webkit-text-stroke: .008em; line-height: 1.08; margin: 24px 0 24px -.045em; letter-spacing: -.065em }
 h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(108deg,#c49bff 10%,#ff89ca 95%); background-clip: text; -webkit-text-fill-color: transparent }
 .intro p { color: #ddd8ee; line-height: 1.64; font-size: clamp(18px,1.38vw,21px); max-width: min(46%, 45ch); text-wrap: pretty }
+.intro p a { color: var(--vw-cyan); text-decoration: underline; text-underline-offset: 4px }
+.intro p a:hover { color: var(--rose) }
 .actions { margin-top: 35px; gap: 15px }
 .button { justify-content: center; padding: 15px 24px; gap: 12px; font-weight: 700; line-height: 1.35; border-radius: 9px; min-height: 54px; font-size: 17px; transition: transform .2s, background-color .2s }
 .primary { background: var(--vw-pink); color: #210e25; box-shadow: 0 4px 28px #ff79c61f }
@@ -82,15 +84,25 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .playback .play,.playback input:checked ~ .pause,.playback:has(:checked) + .scene video { display: none }
 .playback input:checked ~ .play { display: block }
 .features { border-block: 1px solid var(--hairline); background: #141121 }
-.columns { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-block: 54px 58px }
-.columns article { padding-inline: clamp(18px,2vw,32px); border-left: 1px solid var(--hairline) }
-.columns article:first-child { border: 0; padding-left: 0 }
-.columns article:last-child { padding-right: 0 }
-.columns .glyph { width: 52px; height: 52px; display: block }
+.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 30px 7%; padding-block: 54px 40px }
+.family { display: grid; grid-row: span 4; grid-template-rows: subgrid }
+.family h2 { display: flex; align-items: center; gap: 18px; color: var(--vw-lilac); font-size: 14px; text-transform: uppercase; letter-spacing: .1em }
+.family h2::after { content: ""; height: 1px; background: var(--hairline); flex: 1 }
+.family article { display: grid; grid-template-columns: 52px 1fr; column-gap: 20px; align-content: start }
+.columns .glyph { grid-row: 1/3; width: 52px; height: 52px; display: block }
 .kicker .glyph { width: 24px; height: 24px }
 .logo.glyph img { width: 100%; height: 100% }
-.columns h2 { font-size: clamp(21px,1.75vw,26px); margin-block: 17px 12px; letter-spacing: -.032em }
-.columns p { max-width: 36ch; color: var(--muted); font-size: 16px; line-height: 1.6 }
+.columns h3 { font-size: clamp(21px,1.75vw,26px); margin-bottom: 10px; letter-spacing: -.032em }
+.columns p,.operations p { color: var(--muted); font-size: 16px; line-height: 1.6; text-wrap: pretty }
+.columns .shared { color: var(--vw-paper); font-size: 15px; border-left: 2px solid var(--vw-pink); padding-left: 16px }
+.family + .family .shared { border-color: var(--vw-cyan) }
+.storage { grid-column: 1/-1; grid-row: auto; grid-template-columns: subgrid; grid-template-rows: auto auto; row-gap: 30px }
+.storage h2 { grid-column: 1/-1 }
+.allowance dl { display: flex; gap: 10%; margin: 0; color: var(--muted); font-size: 15px }
+.allowance dd { margin: 0; color: var(--vw-cyan); font-size: 24px; font-weight: 700; letter-spacing: -.04em }
+.operations { display: flex; align-items: center; gap: 6%; justify-content: space-between; padding-block: 28px 32px; border-top: 1px solid var(--hairline) }
+.operations p { max-width: 84ch }
+.operations .learn { margin: 0; flex: none }
 .section { padding-block: clamp(70px,7vw,105px) }
 .section + .section { border-top: 1px solid var(--hairline) }
 .section h2 { margin-block: 20px 14px; font-size: clamp(34px,3.35vw,52px) }
@@ -140,11 +152,11 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .editor fieldset { display: grid; grid-template-columns: auto auto 1fr auto auto; padding: 0; border: 0; min-width: 0 }
 .editor label { padding: 12px 18px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent }
 .editor label[for="web"] { grid-column: 4 }
-.editor .feed, .editor .authors { grid-column: 1 / -1; grid-row: 2 }
+.editor .feed, .editor .parks { grid-column: 1 / -1; grid-row: 2 }
 .editor .sr:focus-visible + label { outline-offset: -4px }
 .editor :checked + label { color: var(--vw-paper); border-color: var(--vw-pink) }
 .editor table { border-collapse: collapse; width: 100%; table-layout: fixed }
-#authors:not(:checked) ~ .authors, #authors:checked ~ .feed, .masthead, .empty { display: none }
+#parks:not(:checked) ~ .parks, #parks:checked ~ .feed, .masthead, .empty { display: none }
 .editor th,.editor td { border: 1px solid var(--hairline); text-align: left; padding: 0 }
 .editor th { padding: 8px 16px; color: var(--muted); font-size: 14px; font-weight: normal }
 .editor thead { background: var(--bg) }
@@ -158,7 +170,7 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .editor td > :hover,.editor td > :focus { background: #27223b }
 .editor td > :focus { outline: 2px solid var(--vw-cyan); outline-offset: -2px }
 .editor select { color: var(--vw-mint); cursor: pointer }
-.editor select:has([value="draft"]:checked) { color: var(--vw-warning) }
+.editor select:has([value="closed"]:checked) { color: var(--vw-warning) }
 .editor p { padding: 15px 20px; color: var(--muted); font-size: 14px }
 
 /* The two sample frontends reuse the editor's actual fields. Only sample
@@ -175,9 +187,9 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
               url("skyfall.webp") center 54% / cover;
 }
 .masthead strong { font-size: 22px; line-height: 1.25; letter-spacing: -.04em }
-:is(#web,#mobile):checked ~ .feed :is(thead,td:last-child,tr:has([value="draft"]:checked)) { display: none }
-:is(#web,#mobile):checked ~ .feed:not(:has([value="published"]:checked)) .empty { display: block; text-align: center }
-.feed .posts th:first-child { color: var(--vw-lilac) }
+:is(#web,#mobile):checked ~ .feed :is(thead,td:last-child,tr:has([value="closed"]:checked)) { display: none }
+:is(#web,#mobile):checked ~ .feed:not(:has([value="open"]:checked)) .empty { display: block; text-align: center }
+.feed .trails th:first-child { color: var(--vw-lilac) }
 #mobile:checked ~ .feed {
   width: min(100% - 28px, 290px); justify-self: center;
   border: 5px solid #514968; border-radius: 20px; overflow: hidden; margin-block: 10px;
@@ -188,20 +200,22 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 
 /* Compare one product at a time. The plan choices are a native radio group. */
 .pricing .lead { max-width: 80ch; text-wrap: pretty }
-.plans { min-width: 0; padding: 0; border: 0; margin-top: 34px; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px }
+.pricing .lead + .lead { margin-top: 10px }
+#price-note { margin-top: 18px; font-size: 15px; color: var(--vw-lilac) }
+.plans { min-width: 0; padding: 0; border: 0; margin-top: 16px; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px }
 .plans label {
   display: flex; flex-direction: column; gap: 6px; position: relative;
-  padding: 18px clamp(15px,1.6vw,24px); border: 1px solid #413858; border-radius: 12px;
-  background: #19162a; color: var(--muted); font-size: 16px; font-weight: 700; cursor: pointer;
+  padding: 18px 30px 18px clamp(12px,1vw,16px); border: 1px solid #413858; border-radius: 12px;
+  background: #19162a; color: var(--muted); font-size: clamp(14px,1.18vw,16px); font-weight: 700; cursor: pointer;
 }
 .plans label::after {
-  content: ""; position: absolute; right: 16px; top: 23px; width: 10px; height: 10px;
+  content: ""; position: absolute; right: 12px; top: 23px; width: 10px; height: 10px;
   border: 1px solid #9285b4; border-radius: 50%;
 }
 .plans label:hover { border-color: var(--vw-lilac); color: var(--vw-paper) }
 .plans :checked + label { border-color: var(--rose); color: var(--rose); background: linear-gradient(125deg,#341e39,#211933) }
 .plans :checked + label::after { background: var(--rose); border-color: var(--rose); box-shadow: inset 0 0 0 2px #2b1a38 }
-.plans label span { color: var(--vw-paper); font-size: clamp(25px,2.5vw,36px); line-height: 1.25; letter-spacing: -.055em }
+.plans label span { margin-top: auto; color: var(--vw-paper); font-size: clamp(25px,2.5vw,36px); line-height: 1.25; letter-spacing: -.055em }
 .plans small { color: var(--muted); font-weight: 400; font-size: 14px; letter-spacing: normal; margin-left: 4px }
 .plans label > small { margin: 0; font-size: 13px }
 .plans .from { margin: 0; color: inherit; font-size: 13px }
@@ -211,12 +225,31 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
   margin-top: 14px; padding: clamp(24px,3vw,44px); border-radius: 14px;
   border: 1px solid #413858; background: linear-gradient(115deg,#1e192f,#161326 65%);
 }
-#plan-site:checked ~ .comparisons .compare-site,
-#plan-cms:checked ~ .comparisons .compare-cms,
-#plan-backend:checked ~ .comparisons .compare-backend,
-#plan-storage:checked ~ .comparisons .compare-storage,
+#plan-static:checked ~ .comparisons .compare-static,
 #plan-hosting:checked ~ .comparisons .compare-hosting,
-#plan-server:checked ~ .comparisons .compare-server { display: grid }
+#plan-embedded:checked ~ .comparisons .compare-embedded,
+#plan-database:checked ~ .comparisons .compare-database,
+#plan-storage:checked ~ .comparisons .compare-storage { display: grid }
+.breakdown { grid-column: 1/-1; padding-bottom: 22px; border-bottom: 1px solid var(--hairline) }
+.breakdown table { width: 100%; border-collapse: collapse; font-size: 15px }
+.breakdown caption { color: var(--vw-paper); font-size: 20px; text-align: left; font-weight: 700; margin-bottom: 12px }
+.breakdown :is(td,th) { padding: 10px 0 10px 16px; text-align: right }
+.breakdown th:first-child { padding-left: 0; text-align: left }
+.breakdown thead th { color: var(--muted); font-size: 14px; font-weight: 500 }
+.breakdown tr { border-bottom: 1px solid var(--hairline) }
+.breakdown tbody th { font-size: 17px }
+.breakdown small { display: block; color: var(--muted); font-size: 14px; font-weight: 400 }
+.breakdown td { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums }
+.breakdown td:nth-child(2) { color: var(--rose) }
+.breakdown td:last-child { color: var(--vw-cyan) }
+.breakdown td > span { display: none }
+.breakdown .fees { border: 0; min-width: 5.7em }
+.fees summary { margin-left: auto; width: fit-content; justify-content: flex-end; gap: 6px; padding: 5px 0; font-size: inherit; font-variant-numeric: tabular-nums }
+.fees summary:focus-visible { outline-width: 2px; outline-offset: 1px }
+.fees summary::after { font-size: 18px }
+.fees[open] summary { margin-bottom: 5px }
+.fees small { white-space: nowrap }
+.breakdown p { margin-top: 14px; font-size: 14px; color: var(--muted) }
 .offer h3,.hosting-plans h3,.hosting-peers h4 { font-size: clamp(24px,2.2vw,32px); margin: 0 0 14px; line-height: 1.14; letter-spacing: -.045em }
 .hosting-plans > p,.hosting-peers > p { font-size: 16px; color: var(--muted); margin-bottom: 22px }
 .hosting-plans .offer { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--hairline) }
@@ -239,12 +272,19 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .comparisons article > .rates li:first-child,.hosting-plans .rates li { color: var(--rose) }
 .comparisons article > .rates li:first-child svg,.hosting-plans .rates svg { fill: var(--rose) }
 .rates p,.sources { font-size: 14px; line-height: 1.55 }
-.server-example { padding: 18px; border-left: 3px solid var(--vw-cyan); background: #ffffff06; border-radius: 0 10px 10px 0 }
-.server-example h4 { margin: 0 0 6px; font-size: 16px }
-.server-example strong { display: block; color: var(--vw-cyan); font-size: 22px; margin: 4px 0; font-variant-numeric: tabular-nums }
-.comparison-note,.references { grid-column: 1/-1; color: var(--muted); font-size: 14px; line-height: 1.55 }
-.references { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 14px 5%; padding-top: 22px; border-top: 1px solid var(--hairline) }
-.references h4 { grid-column: 1/-1; font-size: 16px; color: var(--vw-paper); margin: 0 }
+.pairings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; margin-top: 36px; border-block: 1px solid var(--hairline); padding-block: 28px }
+.pairings > div { display: flex; flex-direction: column; gap: 8px }
+.pairings h3 { font-size: 18px; letter-spacing: -.025em }
+.pairings p { color: var(--muted); font-size: 14px; text-wrap: balance }
+.pairings strong { margin-top: auto; color: var(--vw-cyan); font-size: 20px; font-variant-numeric: tabular-nums }
+.costs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px 4%; margin-top: 36px }
+.costs h3 { grid-column: 1/-1; font-size: 26px }
+.costs h4 { margin: 0 0 8px; font-size: 17px; color: var(--vw-lilac) }
+.costs p { font-size: 15px; color: var(--muted); text-wrap: pretty }
+.costs strong { color: var(--vw-paper); white-space: nowrap }
+.stripe-model { grid-column: 1/-1; padding-top: 18px; border-top: 1px solid var(--hairline) }
+.stripe-model p + p { margin-top: 8px }
+.costs .occupancy { grid-column: 1/-1; padding-left: 16px; border-left: 2px solid var(--vw-pink); color: var(--vw-paper) }
 .sources { margin-top: 18px }
 .compare-details { grid-column: 1/-1; min-width: 0 }
 .compare-details:last-of-type { border-bottom: 0 }
@@ -254,14 +294,9 @@ h1 em { color: var(--vw-lilac); font-style: normal; background: linear-gradient(
 .compare-details :is(th,td) { vertical-align: top; padding: 14px 20px 14px 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere }
 .compare-details th:first-child { width: 24% }
 .compare-details td { color: var(--muted) }
-.compare-details table:not(.builder-features) tbody tr:first-child th,.compare-hosting tbody tr:nth-child(-n+3) th { color: var(--rose) }
-.builder-features thead th:nth-child(2),.builder-features td span { color: var(--rose) }
-.compare-details .builder-features th:first-child { width: 16% }
-.builder-features td span { display: none }
-.builder-features tbody tr:first-child td { color: var(--vw-paper); font-weight: 700 }
-.builder-features tbody td:first-of-type { color: var(--vw-paper) }
-.compare-details a,.references a,.server-example a { color: var(--vw-cyan); text-decoration: underline; text-underline-offset: 3px }
-.compare-details a:hover,.references a:hover,.server-example a:hover { color: var(--rose) }
+.compare-details tbody tr:first-child th,.compare-hosting tbody tr:nth-child(-n+3) th { color: var(--rose) }
+:is(.compare-details,.breakdown,.costs) a { color: var(--vw-cyan); text-decoration: underline; text-underline-offset: 3px }
+:is(.compare-details,.breakdown,.costs) a:hover { color: var(--rose) }
 details { border-block-start: 1px solid var(--hairline) }
 details:last-of-type { border-bottom: 1px solid var(--hairline) }
 summary { cursor: pointer; justify-content: space-between; gap: 15px; padding: 24px 0; line-height: 1.35; list-style: none; font-size: 19px; font-weight: 700 }
@@ -279,14 +314,11 @@ footer { border-top: 1px solid var(--hairline) }
 @media (min-width: 901px) {
   .comparisons .compare-hosting { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
-@media (min-width: 901px) and (max-width: 1150px) {
-  .columns { grid-template-columns: 1fr 1fr; row-gap: 36px }
-  .columns article:nth-child(odd) { padding-left: 0; border: 0 }
-  .plans label { font-size: 14px; padding: 15px 12px }
-  .plans label::after { right: 10px; top: 20px }
+@media (max-width: 1180px) {
+  .plans { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .plans label[for="plan-storage"] { grid-column: 1/-1 }
 }
 @media (max-width: 1000px) {
-  .plans { grid-template-columns: repeat(3,minmax(0,1fr)) }
   .bar { gap: 26px }
   nav { gap: 22px }
   .logo img { width: 195px }
@@ -297,17 +329,11 @@ footer { border-top: 1px solid var(--hairline) }
     background: linear-gradient(90deg,#0d0b21, #0d0b21ef 34%, #0d0b21d9 47%, transparent 65%),
                 linear-gradient(#0d0b21,transparent 14%,transparent 76%,var(--bg));
   }
-  .columns article { padding-inline: 22px }
-  .columns h2 { font-size: 20px }
+  .columns { column-gap: 5% }
+  .columns .glyph { width: 42px; height: 42px }
+  .columns article { grid-template-columns: 42px 1fr; column-gap: 14px }
 }
 @media (max-width: 900px) {
-  .builder-features thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
-  .builder-features tbody tr { display: block; padding: 16px 0; border-top: 1px solid var(--hairline) }
-  .compare-details .builder-features tbody :is(th:first-child,td) { display: block; width: auto; border: 0; padding: 0 }
-  .builder-features tbody th { color: var(--vw-cyan); font-size: 16px }
-  .builder-features tbody td { margin-top: 10px }
-  .builder-features tbody tr:not(:first-child) td span { display: block; font-weight: 700; color: var(--vw-lilac) }
-  .builder-features tbody tr:not(:first-child) td:first-of-type span { color: var(--rose) }
   .bar { height: 80px; gap: 16px }
   .bar nav { gap: 17px }
   .bar nav a { font-size: 14px }
@@ -319,21 +345,26 @@ footer { border-top: 1px solid var(--hairline) }
   .scene { left: 16%; width: 86%; height: 85% }
   .scene img,.scene video { object-position: 50% 50% }
   .button { font-size: 16px; padding-inline: 18px }
-  .columns { grid-template-columns: auto; gap: 34px; padding-block: 48px }
-  .columns article,.columns article:first-child { border: 0; display: grid; grid-template-columns: 42px auto; column-gap: 20px; padding: 0 }
-  .columns h2 { margin: 0 0 9px; font-size: 23px }
-  .columns p { margin: 0; grid-column: 2; max-width: 55ch }
-  .columns .glyph { grid-row: 1/3; width: 42px; height: 42px }
+  .columns { grid-template-columns: minmax(0,1fr); gap: 40px; padding-block: 44px 34px }
+  .family { gap: 22px; grid-row: auto; grid-template-rows: auto }
+  .columns h3 { margin: 0 0 9px; font-size: 23px }
+  .operations { display: grid; gap: 16px }
   .plans { gap: 8px }
   .plans label { padding: 14px 10px; font-size: 14px }
   .plans label::after { display: none }
   .plans :checked + label { box-shadow: inset 0 -3px var(--rose) }
   .comparisons article { grid-template-columns: minmax(0,1fr); gap: 30px }
+  .costs { grid-template-columns: minmax(0,1fr) }
   .rates { padding-top: 22px; border-top: 1px solid var(--hairline) }
   .walkthrough,.database,.faq { grid-template-columns: 100%; gap: 22px }
   .walkthrough label { padding: 16px 6px; border-top: 0; border-bottom: 1px solid var(--hairline) }
   .walkthrough { row-gap: 0 }
   .console { grid-area: auto; margin-top: 27px }
+}
+@media (min-width: 681px) and (max-width: 900px) {
+  .breakdown :is(td,th) { padding-left: 8px }
+  .breakdown td { font-size: 17px }
+  .breakdown .fees { min-width: auto }
 }
 @media (max-width: 680px) {
   .bar { flex-wrap: wrap; padding-top: 18px; height: auto; row-gap: 11px }
@@ -355,16 +386,30 @@ footer { border-top: 1px solid var(--hairline) }
   .button .ico { width: 18px; height: 18px }
   .foot { justify-content: center; flex-direction: column; gap: 22px }
   .section { padding-block: 56px }
-  .columns article,.columns article:first-child { column-gap: 14px; grid-template-columns: 34px auto }
+  .columns article { column-gap: 14px; grid-template-columns: 36px auto }
   .columns .glyph { width: 36px; height: 36px }
-  .columns h2 { font-size: 20px }
-  .plans { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 22px }
-  .plans label { padding: 12px 14px; gap: 3px }
+  .columns h3 { font-size: 20px }
+  .plans { grid-template-columns: minmax(0,1fr); margin-top: 22px }
+  .plans label { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 10px 14px; gap: 0 6px; line-height: 1.4 }
+  .plans label span { grid-column: 2; grid-row: 1/3; margin: 0; font-size: 23px }
+  .allowance dl { display: grid; gap: 6px }
+  .allowance dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+  .allowance dd { white-space: nowrap; font-size: 20px }
+  .plans label > small { grid-column: 1 }
   .comparisons article { padding: 22px 17px; margin-top: 6px }
+  .pairings { grid-template-columns: minmax(0,1fr); margin-top: 22px }
+  .pairings > div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start }
+  .pairings h3 { font-size: 16px }
+  .pairings p { grid-column: 1; text-wrap: pretty }
+  .pairings strong { grid-column: 2; grid-row: 1/3; margin: 0; font-size: 17px }
   .offer,.rate { font-size: 15px }
   .rate strong { font-size: 17px }
   .compare-details table { font-size: 14px }
-  .compare-details thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  :is(.compare-details,.breakdown) thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  .breakdown tbody tr { display: block; padding-bottom: 8px }
+  .breakdown tbody th { display: block; padding-top: 14px }
+  .breakdown td { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; padding: 2px 0; font-size: 17px }
+  .breakdown td > span { display: inline; color: var(--muted); font-size: 14px; font-weight: 400; text-align: left }
   .compare-details tbody tr { display: block; padding: 14px 0; border-top: 1px solid var(--hairline) }
   .compare-details tbody :is(th:first-child,td) { display: block; width: auto; padding: 0; border: 0 }
   .compare-details tbody td { margin-top: 6px }
@@ -387,6 +432,7 @@ footer { border-top: 1px solid var(--hairline) }
   .logo img { width: 161px }
   .intro { padding-top: 140px }
   .editor label { padding-inline: 6px }
+  .database .lead code { white-space: normal }
   #web:checked ~ .feed .masthead { flex-direction: column; gap: 0 }
 }
 @media (min-width: 681px) and (max-width: 730px) {

@@ -4,12 +4,13 @@ Use the [Cloud cutout](logo/mark.svg) for the platform. Each service has its own
 
 | Mark | Service | Four-second motion | Vampiric Icons |
 | --- | --- | --- | --- |
-| ![Pointed window and cursor](logo/vampiric-site.svg) | [Vampiric Site](logo/vampiric-site.svg) | [The cursor selects the star](logo/vampiric-site-animated.svg) | `vampiric-cloud-site` |
-| ![Winged rocket](logo/vampiric-hosting.svg) | [Vampiric Hosting](logo/vampiric-hosting.svg) | [The flame catches and the rocket lifts](logo/vampiric-hosting-animated.svg) | `vampiric-cloud-hosting` |
-| ![Database stack and drop](logo/vampiric-backend.svg) | [Vampiric Backend](logo/vampiric-backend.svg) | [The top disc lifts and the drop pulses](logo/vampiric-backend-animated.svg) | `vampiric-cloud-backend` |
-| ![Vault chest and drop clasp](logo/vampiric-storage.svg) | [Vampiric Storage](logo/vampiric-storage.svg) | [The clasp releases and the lid opens](logo/vampiric-storage-animated.svg) | `vampiric-cloud-storage` |
+| ![Browser and pages](logo/vampiric-static.svg) | [Static site hosting](logo/vampiric-static.svg) | [The page rises and a light crosses the mountains](logo/vampiric-static-animated.svg) | `vampiric-cloud-static` |
+| ![Winged rocket](logo/vampiric-hosting.svg) | [Server hosting](logo/vampiric-hosting.svg) | [The flame catches and the rocket lifts](logo/vampiric-hosting-animated.svg) | `vampiric-cloud-hosting` |
+| ![Ledger and quill](logo/vampiric-embedded.svg) | [Embedded DB](logo/vampiric-embedded.svg) | [The quill writes and the bookmark drops](logo/vampiric-embedded-animated.svg) | `vampiric-cloud-embedded` |
+| ![Database stack and drop](logo/vampiric-database.svg) | [Server backend](logo/vampiric-database.svg) | [The top disc lifts and the drop pulses](logo/vampiric-database-animated.svg) | `vampiric-cloud-backend` |
+| ![Vault chest and clasp](logo/vampiric-storage.svg) | [Vampiric Storage](logo/vampiric-storage.svg) | [The clasp slides and the lid lifts](logo/vampiric-storage-animated.svg) | `vampiric-cloud-storage` |
 
-Use the Backend mark for the service and the [Hemocortex keep](logo/hemocortex.svg) for the database itself. The Site symbol represents both Site and Site + CMS. The browser icons for vampiric.dev and vampiric.cloud retain their existing names.
+Use the ledger for Studio-managed snapshots and the database stack for a backend that accepts app writes. Keep the [Hemocortex keep](logo/hemocortex.svg) for the database engine and its local tools. Use the chest for Vampiric Storage, the standalone web asset service and optional add-on for Cloud projects.
 
 ## Display
 

@@ -18,13 +18,13 @@ priv fn landing_page() -> html.Html {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vampiric Cloud · Sites, hosting, backends and storage</title>
-  <meta name="description" content="Compare proposed prices and features for Vampiric Canvas, Blood app hosting, Hemocortex backends and file storage. Try two demos in your browser.">
+  <title>Vampiric Cloud · App hosting, managed Hemocortex databases and web asset storage</title>
+  <meta name="description" content="Preview hosting for Blood apps, managed Hemocortex databases and Vampiric Storage for web assets. Use each service on its own or combine them.">
   <meta name="theme-color" content="#0d0b21">
   <link rel="canonical" href="https://vampiric.cloud/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Vampiric Cloud · Sites, hosting, backends and storage">
-  <meta property="og:description" content="Preview plans for Vampiric Canvas, Blood app hosting, Hemocortex backends and storage. Compare pricing and try two demos while Cloud is in development.">
+  <meta property="og:title" content="Vampiric Cloud · App hosting, managed Hemocortex databases and web asset storage">
+  <meta property="og:description" content="Preview static site hosting, server hosting, Embedded DB, Server backend and Vampiric Storage. Compare proposed plans while Cloud is in development.">
   <meta property="og:url" content="https://vampiric.cloud/">
   <meta property="og:image" content="https://vampiric.cloud/assets/project.png">
   <meta property="og:image:alt" content="Vampiric Cloud beside a floating castle with waterfalls cascading into the clouds">
@@ -61,12 +61,12 @@ priv fn landing_page() -> html.Html {
   <main id="content">
     <section class="hero" aria-labelledby="title">
       <div class="wrap intro">
-        <div class="status"><span></span>Coming soon</div>
-        <h1 id="title">Host Blood apps.<br>Power <em>any frontend.</em></h1>
-        <p>We’re building tools to design sites, host Blood apps and connect any frontend to a Hemocortex database and private file storage.</p>
+        <div class="status"><span></span>In development</div>
+        <h1 id="title">Host Blood apps.<br>Add <em>a database.</em></h1>
+        <p>Deploy a static site or run a Blood server. Add a managed Hemocortex database or use <a href="#storage">Vampiric Storage</a> for web assets from any stack.</p>
         <div class="actions">
           <a class="button primary" href="#demo">Hosting demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="button secondary" href="#database">Backend demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button secondary" href="#database">Database demo <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
       <div class="night">
@@ -89,58 +89,87 @@ priv fn landing_page() -> html.Html {
     </section>
 
     <section class="features" id="features" aria-label="Planned Cloud services">
-      <div class="wrap columns">
-        <article>
-          ${service_mark("site")}
-          <h2>Vampiric Site</h2>
-          <p>Build and publish websites in Vampiric Canvas without writing code. Add a CMS so clients can edit their own content.</p>
-        </article>
-        <article>
-          ${service_mark("hosting")}
-          <h2>Vampiric Hosting</h2>
-          <p>Deploy Blood apps from Git on our infrastructure or your own server. View logs and roll back releases from the dashboard or Vamp CLI.</p>
-        </article>
-        <article>
-          ${service_mark("backend")}
-          <h2>Vampiric Backend</h2>
-          <p>Connect any frontend to a managed Hemocortex database. Get a REST API, user sign-in and access controls.</p>
-        </article>
-        <article>
-          ${service_mark("storage")}
-          <h2>Vampiric Storage</h2>
-          <p>Store files from any app in private buckets. Use the API to restore earlier versions and create expiring download links.</p>
-        </article>
+      <div class="wrap">
+        <div class="columns">
+          <div class="family">
+            <h2>Hosting</h2>
+            <article>
+              ${service_mark("static")}
+              <h3>Static site hosting</h3>
+              <p>Publish a portfolio, docs or a static frontend from Git. Cloud serves the built files without keeping an app process running.</p>
+            </article>
+            <article>
+              ${service_mark("hosting")}
+              <h3>Server hosting</h3>
+              <p>Run server-rendered pages and APIs built with Vampiric Web or Blood Web. Check a release before sending it traffic.</p>
+            </article>
+            <p class="shared">Both include custom domains, HTTPS, release history and rollback.</p>
+          </div>
+          <div class="family">
+            <h2>Managed Hemocortex</h2>
+            <article>
+              ${service_mark("embedded")}
+              <h3>Embedded DB</h3>
+              <p>Only authorized editors write in Hemocortex Studio. Apps read a published snapshot of your catalog, articles or documentation.</p>
+            </article>
+            <article>
+              ${service_mark("database")}
+              <h3>Server backend</h3>
+              <p>Build a full-stack app with user sign-in. Let web and mobile clients read and write through one REST API with access controls.</p>
+            </article>
+            <p class="shared">Both include Studio, schema tools, access controls, exports and backups.</p>
+          </div>
+          <div class="family storage" id="storage">
+            <h2>Web asset storage</h2>
+            <article>
+              ${service_mark("storage")}
+              <h3>Vampiric Storage</h3>
+              <p>Store and serve images, fonts and downloads for any stack, even if you host elsewhere. Use Storage on its own or as an add-on to a Cloud project.</p>
+            </article>
+            <div class="allowance">
+              <h3>Proposed standalone plan</h3>
+              <dl>
+                <div><dt>Asset storage</dt><dd>25 GiB</dd></div>
+                <div><dt>Monthly outbound transfer</dt><dd>100 GiB</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <div class="operations">
+          <p>We plan to run all five services on DigitalOcean, with automatic security updates for managed servers. DigitalOcean Spaces will also hold release files and backup copies separately from your web assets.</p>
+          <a class="learn" href="#pricing">Compare plans <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
       </div>
     </section>
 
     <section id="demo" class="wrap section" aria-labelledby="demo-title">
       <div class="kicker">@icon(wing-deploy) Hosting demo</div>
-      <h2 id="demo-title">From push to production.</h2>
-      <p class="lead">Step through a simulated release for a sample site. Nothing goes live or leaves your browser.</p>
+      <h2 id="demo-title">Ship an API change. Roll it back.</h2>
+      <p class="lead">Step through a simulated release for a trail map app. Nothing goes live or leaves your browser.</p>
       <fieldset class="walkthrough">
         <legend class="sr">Choose a deployment step</legend>
         <input class="sr" type="radio" id="build" name="step" checked>
-        <label for="build"><span>01</span> Push a change</label>
+        <label for="build"><span>01</span> Verify the build</label>
         <input class="sr" type="radio" id="release" name="step">
-        <label for="release"><span>02</span> Deploy the build</label>
+        <label for="release"><span>02</span> Switch traffic</label>
         <input class="sr" type="radio" id="restore" name="step">
         <label for="restore"><span>03</span> Roll back</label>
         <div class="console" aria-live="polite">
-          <div class="console-head">@icon(night-cloud) field-notes <span class="branch">@icon(blood-branch) main</span></div>
+          <div class="console-head">@icon(night-cloud) night-trails <span class="branch">@icon(blood-branch) main</span></div>
           <div class="result build">
             <h3>Build verified</h3>
-            <p>The latest push renames one page from “About” to “Field guide”. The previous release is still live.</p>
-            <div class="diff"><code>guide/start/index.html</code><del>− About</del><ins>+ Field guide</ins></div>
+            <p>The new API filters out closed trails. The current release keeps serving requests while the new app starts.</p>
+            <div class="diff"><code>GET /api/trails</code><del>− All trails</del><ins>+ Open trails only</ins></div>
           </div>
           <div class="result release">
             <h3>New release live</h3>
-            <p>HTTPS and health checks passed. The production URL now serves the updated page.</p>
-            <div class="diff"><code>field-notes.example/guide/start/</code><strong>Field guide</strong></div>
+            <p>The new app passed its readiness check at <code>GET /ready</code>. Requests now reach the updated API.</p>
+            <div class="diff"><code>trails.example/api/trails</code><strong>Open trails only</strong></div>
           </div>
           <div class="result restore">
             <h3>Previous release restored</h3>
-            <p>The same URL serves the earlier page again. The original files are ready to use without a rebuild.</p>
-            <div class="diff"><code>field-notes.example/guide/start/</code><strong>About</strong></div>
+            <p>The earlier build passed its checks and took over at the same URL. Rolling back app code leaves the database unchanged.</p>
+            <div class="diff"><code>trails.example/api/trails</code><strong>All trails</strong></div>
           </div>
           <div class="console-foot">@icon(blood-live) Production <code class="old">723cc1e8</code><code class="new">ebfd3983</code></div>
         </div>
@@ -151,55 +180,55 @@ priv fn landing_page() -> html.Html {
     <section id="database" class="wrap section database" aria-labelledby="database-title">
       <div>
         <div class="kicker"><span class="logo glyph"><img class="motion" src="assets/hemocortex-animated.svg" alt=""><img class="still" src="assets/hemocortex.svg" alt=""></span> Hemocortex</div>
-        <h2 id="database-title">One backend for all your apps.</h2>
-        <p class="lead">Vampiric Backend is our planned backend as a service, powered by Hemocortex. You’ll be able to use its REST API from any language or framework, without a hosting plan.</p>
+        <h2 id="database-title">One database for web and mobile.</h2>
+        <p class="lead">Try an editor’s view of a trail guide. Server backend will let apps built in any language or framework share data through a REST API, without a hosting plan.</p>
         <p class="lead">Try the open-source database GUI, Hemocortex Studio, today. Run <code>vamp db studio</code> in your project to edit local tables.</p>
         <p class="lead">For a separate local database with a data API, run <code>vamp db studio --backend</code>.</p>
         <a class="learn" href="https://hemocortex.com/">Explore hemocortex.com <svg class="ico small" aria-hidden="true"><use href="#external"/></svg></a>
       </div>
-      <form class="editor" method="dialog" autocomplete="off" aria-label="Hemocortex sample backend" aria-describedby="editor-help">
-        <div class="console-head">@icon(blood-store) field-notes <button type="reset">@icon(midnight-rollback) Reset</button></div>
+      <form class="editor" method="dialog" autocomplete="off" aria-label="Hemocortex sample database" aria-describedby="editor-help">
+        <div class="console-head">@icon(blood-store) night-trails <button type="reset">@icon(midnight-rollback) Reset</button></div>
         <fieldset>
           <legend class="sr">Choose a sample table or app preview</legend>
-          <input class="sr" type="radio" id="posts" name="table" checked>
-          <label for="posts">Posts</label>
-          <input class="sr" type="radio" id="authors" name="table">
-          <label for="authors">Authors</label>
+          <input class="sr" type="radio" id="trails" name="table" checked>
+          <label for="trails">Trails</label>
+          <input class="sr" type="radio" id="parks" name="table">
+          <label for="parks">Parks</label>
           <input class="sr" type="radio" id="web" name="table">
           <label for="web">Web</label>
           <input class="sr" type="radio" id="mobile" name="table">
           <label for="mobile">Mobile</label>
           <div class="feed">
-            <div class="masthead"><strong>Field Notes</strong><span>Published posts</span></div>
-            <table class="posts" aria-label="Posts">
-              <thead><tr><th scope="col">id</th><th scope="col">title</th><th scope="col">status</th></tr></thead>
+            <div class="masthead"><strong>Night Trails</strong><span>Open trails</span></div>
+            <table class="trails" aria-label="Trails">
+              <thead><tr><th scope="col">id</th><th scope="col">name</th><th scope="col">status</th></tr></thead>
               <tbody>
                 <tr><th scope="row">1</th>
-                  <td><input aria-label="Post 1 title" value="Field guide"></td>
-                  <td><select aria-label="Post 1 status"><option value="published">Published</option><option value="draft">Draft</option></select></td>
+                  <td><input aria-label="Trail 1 name" value="Cedar Loop"></td>
+                  <td><select aria-label="Trail 1 status"><option value="open">Open</option><option value="closed">Closed</option></select></td>
                 </tr>
                 <tr><th scope="row">2</th>
-                  <td><input aria-label="Post 2 title" value="Bat calls"></td>
-                  <td><select aria-label="Post 2 status"><option value="published">Published</option><option value="draft" selected>Draft</option></select></td>
+                  <td><input aria-label="Trail 2 name" value="Bat Cave"></td>
+                  <td><select aria-label="Trail 2 status"><option value="open">Open</option><option value="closed" selected>Closed</option></select></td>
                 </tr>
                 <tr><th scope="row">3</th>
-                  <td><input aria-label="Post 3 title" value="Moonrise"></td>
-                  <td><select aria-label="Post 3 status"><option value="published">Published</option><option value="draft">Draft</option></select></td>
+                  <td><input aria-label="Trail 3 name" value="Moonrise"></td>
+                  <td><select aria-label="Trail 3 status"><option value="open">Open</option><option value="closed">Closed</option></select></td>
                 </tr>
               </tbody>
             </table>
-            <p class="empty">No published posts yet.</p>
+            <p class="empty">No open trails.</p>
           </div>
-          <table class="authors" aria-label="Authors">
-            <thead><tr><th scope="col">id</th><th scope="col">name</th><th scope="col">handle</th></tr></thead>
+          <table class="parks" aria-label="Parks">
+            <thead><tr><th scope="col">id</th><th scope="col">name</th><th scope="col">region</th></tr></thead>
             <tbody>
-              <tr><th scope="row">1</th><td><input aria-label="Author 1 name" value="Mira Vale"></td><td><input aria-label="Author 1 handle" value="mira"></td></tr>
-              <tr><th scope="row">2</th><td><input aria-label="Author 2 name" value="Sol Reed"></td><td><input aria-label="Author 2 handle" value="sol"></td></tr>
-              <tr><th scope="row">3</th><td><input aria-label="Author 3 name" value="Ash Finch"></td><td><input aria-label="Author 3 handle" value="ash"></td></tr>
+              <tr><th scope="row">1</th><td><input aria-label="Park 1 name" value="Glen Falls"></td><td><input aria-label="Park 1 region" value="North"></td></tr>
+              <tr><th scope="row">2</th><td><input aria-label="Park 2 name" value="Echo Lake"></td><td><input aria-label="Park 2 region" value="South"></td></tr>
+              <tr><th scope="row">3</th><td><input aria-label="Park 3 name" value="Sky Ridge"></td><td><input aria-label="Park 3 region" value="West"></td></tr>
             </tbody>
           </table>
         </fieldset>
-        <p id="editor-help">Edit a sample title or mark a draft as published. Web and Mobile show published posts only. Changes stay in this browser.</p>
+        <p id="editor-help">Set Bat Cave to Open in Trails, then try Web and Mobile. Both previews show open trails only. Changes stay in this browser.</p>
       </form>
     </section>
 
@@ -209,38 +238,41 @@ priv fn landing_page() -> html.Html {
       <div><div class="kicker">@icon(night-cloud) Vampiric Cloud</div><h2 id="faq-title">Questions?</h2></div>
       <div class="questions">
         <details><summary>Can I use Vampiric Cloud today?</summary>
-          <p>Vampiric Cloud is in development. Try the <a href="#demo">hosting demo</a> or edit <a href="#database">sample Hemocortex tables</a> in your browser. You can already <a href="https://vampiric.dev/docs/static/">build a static Vampiric site</a> and host it yourself.</p>
+          <p>Vampiric Cloud is in development. Try the <a href="#demo">hosting demo</a> or edit <a href="#database">sample Hemocortex tables</a>. Both demos run locally in your browser using fictional data. We haven’t opened paid plans yet.</p>
         </details>
-        <details><summary>What is Vampiric Canvas?</summary>
-          <p>We’re building Vampiric Canvas exclusively for Vampiric Cloud sites. It’s our proprietary visual site builder for arranging sections, styling pages and previewing layouts on desktop and mobile.</p>
+        <details><summary>Which apps are you building hosting for?</summary>
+          <p>We’re starting with static frontends and stateless Blood servers, including Blood Web and Vampiric Web. A stateless app can restart on a new machine without relying on local files for persistent data.</p>
         </details>
-        <details><summary>How will the Cloud CMS work with Canvas?</summary>
-          <p>Writers will be able to preview drafts in the site layout before publishing. A connected site can show newly published articles. A static export keeps the approved version until you rebuild it, and forms need a connected backend to collect responses.</p>
+        <details><summary>What happens if a release fails?</summary>
+          <p>Our plan is to verify a build and check that the new app can answer requests before switching traffic. If it fails to start, the previous healthy release keeps serving. A rollback checks the earlier build again before it takes over.</p>
         </details>
-        <details><summary>Will I need app hosting to use Vampiric Backend?</summary>
-          <p>No. We’re designing the managed backend to work with a frontend hosted anywhere. You’ll be able to register your apps, control access to tables and keep each user’s files private.</p>
+        <details><summary>Will I need Cloud hosting to use a managed database?</summary>
+          <p>No. We’re designing managed Hemocortex for apps hosted anywhere. You’ll be able to register clients and choose which tables and columns each app can access.</p>
+        </details>
+        <details><summary>Can I use Vampiric Storage on its own?</summary>
+          <p>Yes. We’re building <a href="#storage">Vampiric Storage</a> for web assets from any app or site. You won’t need a Cloud hosting plan or a Hemocortex database. You can also add Storage to a Cloud project so uploads stay available across releases.</p>
         </details>
         <details><summary>Can I use Hemocortex on its own?</summary>
           <p>Yes. <a href="https://hemocortex.com/">Hemocortex</a> is an open-source relational database. You can embed it in an app or run it as a standalone server. The database and Hemocortex Studio work without a Cloud account.</p>
         </details>
-        <details><summary>Which Blood apps will Hosting support?</summary>
-          <p>We’re starting with static sites and web servers that can restart without local data. We’re working on automatic setup for Blood Web and Vampiric Web, plus explicit settings for other Blood frameworks. Apps that keep data on disk need a plan for persistent storage.</p>
+        <details><summary>Which database fits a content site?</summary>
+          <p>Choose Embedded DB for a CMS workflow where authorized editors make changes in Studio and publish a read-only snapshot. If visitors sign in, leave comments or save records, choose Server backend. Both can work with a static frontend or a server app.</p>
         </details>
-        <details><summary>Which Hosting tier should I choose?</summary>
-          <p>For a small app, start with Starter at 512 MiB. Production doubles the memory to 1 GiB. Both use shared infrastructure. Choose Dedicated if you want a separate 1 GiB virtual machine for your app. All three proposed tiers include hosting and are billed per app.</p>
+        <details><summary>Which hosting option fits my project?</summary>
+          <p>Use static site hosting for files you can build ahead of time. For a server app, Starter offers 1 GiB of memory and one shared vCPU. Production doubles the memory. Performance adds a second shared vCPU. We plan to run each app on its own virtual machine and include the infrastructure in your price.</p>
         </details>
-        <details><summary>Can I run multiple apps on my own server?</summary>
-          <p>Yes. On the proposed <strong>Your server</strong> plan, you’ll pay one management fee per server, regardless of how many apps fit. Your cloud provider bills you separately.</p>
+        <details><summary>What would Cloud manage for me?</summary>
+          <p>We plan to handle server provisioning, automatic security updates and HTTPS renewal. Vampiric Storage will keep files outside the app’s release directory. Database backups will have a separate restore process so rolling back code leaves your data alone.</p>
         </details>
-        <details><summary>Can I use Storage on its own?</summary>
-          <p>Yes, that’s the plan. You’ll be able to use the file API from an app hosted elsewhere. Storage won’t require a Site, Hosting or Backend subscription.</p>
+        <details><summary>Would I get a separate DigitalOcean bill?</summary>
+          <p>No. We’d manage the servers and databases in our own DigitalOcean account and bill you for the service. You can <a href="#pricing">compare our prices</a> with what we expect to pay DigitalOcean and Stripe, and <a href="#costs">see how we calculate our markup</a>.</p>
         </details>
         <details><summary>Are these prices final?</summary>
-          <p>Pricing and usage limits are still under review. You can <a href="#pricing">compare the proposed plans</a> before launch. Both demos run locally in your browser and are free to try without an account.</p>
+          <p>Pricing and usage limits are still under review. You can <a href="#pricing">compare the proposed plans</a> before launch.</p>
         </details>
         <details><summary>Do I need Cloud to use Vampiric?</summary>
           <p>No. You can build locally and self-host a <a href="https://github.com/VampiricHQ/web">Vampiric Web</a> app without installing Vamp CLI on the host.</p>
-          <p>Try <code>vamp new journal --yes</code> with Vamp CLI 0.0.19. The starter blog loads a small script for the archive button. Its home page and articles use plain HTML and CSS. Follow the <a href="https://vampiric.dev/docs/static/">static site guide</a> to publish the contents of <code>dist/</code>.</p>
+          <p>For a static frontend, run <code>vamp build --release</code> in your static project, then <code>vamp preview</code> to check the build locally. Follow the <a href="https://vampiric.dev/docs/static/">static build guide</a> to serve the contents of <code>dist/</code>.</p>
         </details>
       </div>
     </section>

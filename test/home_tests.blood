@@ -376,9 +376,17 @@ test "performance includes a populated framework archive and discloses the pendi
         assert page.contains("DigitalOcean measurements are pending")
         assert page.contains("50 concurrent clients") && page.contains("three fresh-process runs")
         assert page.contains("JSON at 32 concurrent clients") && page.contains("Median peak RSS")
-        assert page.contains("Database operations by local memory cap") && page.contains("1160449 ops/s")
-        assert page.contains("181726 req/s") && page.contains("Authenticated CRUD transactions over HTTP")
-        assert page.contains("478581 req/s") && page.contains("Rails") && page.contains("Rust / Axum")
+        assert page.contains("Database operations by local memory cap") && page.contains("1,160,449 ops/s")
+        assert page.contains("181,726 req/s") && page.contains("Authenticated CRUD transactions over HTTP")
+        assert page.contains("168,609–197,029") && page.contains("value=\"181726\"")
+        assert page.contains("478,581 req/s") && page.contains("Rails") && page.contains("Rust / Axum")
         assert page.contains("ef03db86fca3ae4e653245b66965fb62544f2b7b/benchmarks/http/results")
     }
+}
+
+test "benchmark labels group thousands without changing small numbers" {
+    assert benchmark_number(0) == "0"
+    assert benchmark_number(999) == "999"
+    assert benchmark_number(1000) == "1,000"
+    assert benchmark_number(1_045_008) == "1,045,008"
 }

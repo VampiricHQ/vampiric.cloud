@@ -17,7 +17,7 @@ priv fn framework_observations() -> html.Html {
           $output
           <tr>
             <th scope="row">$label</th>
-            <td><meter aria-hidden="true" max="$axis" value="$requests"></meter><span>$requests req/s</span></td>
+            <td><meter aria-hidden="true" max="$axis" value="$requests"></meter><span>${benchmark_number(requests)} req/s</span></td>
             <td>$p95 ms</td><td>$p99 ms</td>
           </tr>
         """

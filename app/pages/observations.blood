@@ -14,6 +14,19 @@ priv fn median(mut values: Vec<u64>) -> u64 fails { std.Malformed } {
     (values[(values.len() - 1) / 2] + values[values.len() / 2] + 1) / 2
 }
 
+// Keep separators in the visible label. Meter values remain numeric.
+priv fn benchmark_number(value: u64) -> str {
+    let rest = value
+    let tail = ""
+    while rest >= 1000 {
+        let group = rest % 1000
+        let zeros = if group < 10 { "00" } else if group < 100 { "0" } else { "" }
+        tail = ",$zeros$group$tail"
+        rest /= 1000
+    }
+    "$rest$tail"
+}
+
 priv fn data_cell(value: u64, axis: u64, label: str) -> html.Html {
     html"""
       <td><meter aria-hidden="true" max="$axis" value="$value"></meter><span>$label</span></td>
@@ -55,7 +68,7 @@ priv fn web_row(csv: str, label: str, point: WebCase) -> html.Html fails { std.M
     let p95 = dollars(tail)
     let mem = median(mut memory)?
     html"""
-      <tr><th scope="row">$label</th>${data_cell(rate, point.throughput_axis, "$rate req/s")}<td>$low–$high</td>${data_cell(tail, point.latency_axis, "$p95 ms")}${data_cell(mem, point.rss_axis, "$mem KiB")}</tr>
+      <tr><th scope="row">$label</th>${data_cell(rate, point.throughput_axis, "${benchmark_number(rate)} req/s")}<td>${benchmark_number(low)}–${benchmark_number(high)}</td>${data_cell(tail, point.latency_axis, "$p95 ms")}${data_cell(mem, point.rss_axis, "${benchmark_number(mem)} KiB")}</tr>
     """
 }
 
@@ -80,7 +93,7 @@ priv fn database_row(csv: str, mode: str, memory: str) -> html.Html fails { std.
     let rate = median(mut rates)?
     let p95 = dollars(median(mut tails)?)
     html"""
-      <tr><th scope="row">$memory GiB · $mode</th>${data_cell(rate, 3000000, "$rate ops/s")}<td>$low–$high</td><td>$p95 μs</td></tr>
+      <tr><th scope="row">$memory GiB · $mode</th>${data_cell(rate, 3000000, "${benchmark_number(rate)} ops/s")}<td>${benchmark_number(low)}–${benchmark_number(high)}</td><td>$p95 μs</td></tr>
     """
 }
 
@@ -96,7 +109,7 @@ priv fn stability_note(csv: str) -> html.Html fails { std.Malformed } {
     if samples.len() != 6 { fail std.Malformed { at: 0 } }
     samples.sort()
     html"""
-      <p>Six consecutive 10-second JSON windows on the 2 GiB / 2-core profile ranged from ${samples[0]} to ${samples[5]} req/s at 32 clients, with zero reported errors or timeouts. A longer soak test remains pending.</p>
+      <p>Six consecutive 10-second JSON windows on the 2 GiB / 2-core profile ranged from ${benchmark_number(samples[0])} to ${benchmark_number(samples[5])} req/s at 32 clients, with zero reported errors or timeouts. A longer soak test remains pending.</p>
     """
 }
 
